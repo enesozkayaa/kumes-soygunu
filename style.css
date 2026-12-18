@@ -139,6 +139,7 @@ body.dokun .dokunmatik { display: flex !important; }
 #eylemBtn { font-family: 'Lilita One', sans-serif; }
 #eylemBtn.parla { background: #2a8a3acc !important; box-shadow: 0 0 0 3px #6cff9a, 0 0 16px #6cff9a !important; }
 #cirpinBtn { width: 120px !important; height: 120px !important; font-family: 'Lilita One', sans-serif; font-size: 22px !important; background: #ff8a1acc !important; }
+body:not(.sansarim) #ziplaBtn { display: none !important; }
 #sagTuslar button.basili { background: #ffcf3acc !important; color: #3a1a00; }
 
 @media (max-width: 600px) {
