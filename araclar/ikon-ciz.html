@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!--
+  Kümes Soygunu - uygulama simgesi. Adres sonuna ?boyut=512 yazılır.
+  PNG için: msedge --headless=new --user-data-dir=<geçici klasör> --hide-scrollbars --window-size=512,512 --screenshot=ikonlar/ikon-512.png "file:///.../araclar/ikon-ciz.html?boyut=512"
+-->
+<html>
+<head>
+<meta charset="UTF-8">
+<style>html, body { margin: 0; background: #0a1226; overflow: hidden; } canvas { display: block; }</style>
+</head>
+<body>
+<script>
+  const boyut = +(new URLSearchParams(location.search).get('boyut') || 512);
+  const c = document.createElement('canvas'); c.width = c.height = boyut; document.body.appendChild(c);
+  const g = c.getContext('2d'); g.scale(boyut / 512, boyut / 512);
+  // gece gökyüzü
+  const ark = g.createLinearGradient(0, 0, 0, 512); ark.addColorStop(0, '#0a1430'); ark.addColorStop(1, '#1e2c5a'); g.fillStyle = ark; g.fillRect(0, 0, 512, 512);
+  g.fillStyle = '#fff'; [[40, 60], [120, 30], [300, 50], [460, 120], [200, 90], [90, 150], [420, 30]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill(); });
+  // ay
+  const ay = g.createRadialGradient(410, 100, 10, 410, 100, 90); ay.addColorStop(0, '#fffbe0'); ay.addColorStop(0.5, '#fff2b0'); ay.addColorStop(0.55, '#fff2b044'); ay.addColorStop(1, '#fff2b000');
+  g.fillStyle = ay; g.beginPath(); g.arc(410, 100, 90, 0, 7); g.fill();
+  // çatı silüeti
+  g.fillStyle = '#0a0f20'; g.fillRect(0, 380, 512, 132); g.beginPath(); g.moveTo(0, 390); g.lineTo(140, 330); g.lineTo(280, 390); g.fill();
+  // yumurta parıltısı
+  const p = g.createRadialGradient(230, 300, 10, 230, 300, 190); p.addColorStop(0, '#ffe070cc'); p.addColorStop(1, '#ffb00000'); g.fillStyle = p; g.fillRect(0, 0, 512, 512);
+  // sepet
+  g.fillStyle = '#a8783a'; g.beginPath(); g.moveTo(110, 340); g.lineTo(350, 340); g.lineTo(320, 450); g.lineTo(140, 450); g.closePath(); g.fill();
+  g.strokeStyle = '#6a4418'; g.lineWidth = 6; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(115 + i * 5, 365 + i * 25); g.lineTo(345 - i * 5, 365 + i * 25); g.stroke(); }
+  for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(130 + i * 33, 340); g.lineTo(150 + i * 27, 450); g.stroke(); }
+  // altın yumurta
+  const y = g.createRadialGradient(200, 230, 10, 230, 270, 120); y.addColorStop(0, '#fff6b0'); y.addColorStop(0.4, '#ffd23a'); y.addColorStop(1, '#c88400');
+  g.fillStyle = y; g.beginPath(); g.ellipse(230, 270, 88, 112, 0, 0, 7); g.fill();
+  g.fillStyle = '#fffbe0'; g.beginPath(); g.ellipse(200, 220, 18, 30, -0.4, 0, 7); g.fill();
+  g.fillStyle = '#d8b44a'; g.beginPath(); g.ellipse(230, 345, 130, 22, 0, 0, 7); g.fill();
+  // sansar kafası (sağdan uzanıyor)
+  g.save(); g.translate(395, 300); g.rotate(-0.25);
+  g.fillStyle = '#6a3a1e'; g.beginPath(); g.ellipse(40, 30, 95, 60, 0, 0, 7); g.fill();            // gövde
+  g.fillStyle = '#7a4a24'; g.beginPath(); g.ellipse(-30, -10, 62, 52, 0, 0, 7); g.fill();          // kafa
+  g.beginPath(); g.ellipse(-12, -62, 18, 22, -0.3, 0, 7); g.fill(); g.beginPath(); g.ellipse(-58, -50, 18, 22, -0.7, 0, 7); g.fill();   // kulaklar
+  g.fillStyle = '#f0dcb0'; g.beginPath(); g.ellipse(-70, 10, 36, 24, 0, 0, 7); g.fill();          // burun
+  g.fillStyle = '#7030c0'; g.fillRect(-90, -26, 92, 20);                                            // hırsız maskesi
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(-55, -16, 8, 0, 7); g.fill(); g.beginPath(); g.arc(-22, -16, 8, 0, 7); g.fill();
+  g.fillStyle = '#111'; g.beginPath(); g.arc(-58, -15, 4.5, 0, 7); g.fill(); g.beginPath(); g.arc(-25, -15, 4.5, 0, 7); g.fill();
+  g.beginPath(); g.arc(-104, 8, 9, 0, 7); g.fill();
+  g.fillStyle = '#5a3018'; g.beginPath(); g.ellipse(-80, 60, 22, 13, 0.4, 0, 7); g.fill();          // pati
+  g.restore();
+  // çerçeve
+  g.strokeStyle = '#ffd23a'; g.lineWidth = 14; g.strokeRect(7, 7, 498, 498);
+</script>
+</body>
+</html>
