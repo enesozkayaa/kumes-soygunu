@@ -23,7 +23,7 @@ const Dunya = (() => {
     ciftci: { ad: 'Çiftçi', em: '👨‍🌾', hiz: 6.1, r: 0.5 },
     tombik: { ad: 'Tombik', em: '💪', hiz: 4.6, r: 0.6, cd: 9, yet: 'Göbek Atağı', yetEm: '💥', acik: 'İri, yavaş ama güçlü. Göbek Atağı ile ileri atılır: çiftçiyi devirir, tahtaları kırar. Tahtayı çabuk söker, iki vuruşta bayılır, çiftçinin elinden kolay kurtulur.' },
     heybeli: { ad: 'Heybeli', em: '🎒', hiz: 5.1, r: 0.45, kap: 2, cd: 4, yet: 'Yumurta Fırlat', yetEm: '🥚', acik: 'Sırtındaki heybeyle aynı anda 2 yumurta taşır. Yumurta Fırlat ile bir yumurtayı ileri atar: arkadaşına ya da doğrudan yuvaya!' },
-    fisekci: { ad: 'Fişekçi', em: '🎆', hiz: 5.1, r: 0.45, cd: 10, yet: 'Havai Fişek', yetEm: '🎆', acik: 'Havai fişek atar: çiftçiyi sersemletir, elindeki sansarı düşürtür, çakılı tahtaları patlatır.' },
+    fisekci: { ad: 'Fişekçi', em: '🎆', hiz: 5.1, r: 0.45, cd: 10, hak: 2, yet: 'Havai Fişek', yetEm: '🎆', acik: 'Art arda 2 havai fişek atar (sonra 10 sn dolar): çiftçiyi sersemletir, elindeki sansarı düşürtür, çakılı tahtaları patlatır.' },
     golge: { ad: 'Gölge', em: '🌑', hiz: 5.2, r: 0.45, cd: 16, sure: 6, yet: 'Gölgelen', yetEm: '🌑', acik: '6 saniye görünmez olur. Çiftçi onu ancak dibindeyken görür.' },
     kazmaci: { ad: 'Kazmacı', em: '⛏️', hiz: 5.0, r: 0.45, cd: 7, yet: 'Tünel Kaz', yetEm: '⛏️', acik: 'Yere tünel ağzı kazar (en çok 2). İki ağız arasından bütün sansarlar E ile geçer. Çiftçi ağzı E ile kapatabilir.' },
     simsek: { ad: 'Şimşek', em: '⚡', hiz: 5.9, r: 0.42, cd: 4, yet: 'Sıçra', yetEm: '⚡', acik: 'En hızlı sansar. Sıçra ile ileri fırlar, çitlerin üstünden atlar.' },
@@ -163,6 +163,31 @@ const Dunya = (() => {
   esya('dokuma', -26, 30, -22, 33, 1, 1.4); esya('sandik', -29.6, 36, -28.4, 39, 1, 0.7);
   esya('masa', -6, 32, -2, 35, 1, 0.8); esya('dolap', -11.7, 36, -10.6, 39, 1, 2.2);
   esyaD('cuval', 25, 36, 0.6, 1, 0.8); esyaD('cuval', 26.3, 37, 0.6, 1, 0.8); esya('raf', 29, 22, 29.7, 30, 1, 2.1);
+  // -- ev eşyaları (gerçek bir köy evinde ne varsa) --
+  // zemin: sofa
+  esya('kitaplik', -11.7, 3.2, -11, 5.6, 0, 2); esya('koltuk', 3, 2.2, 4.6, 3.8, 0, 0.9); esya('koltuk', -6, 2.2, -4.4, 3.8, 0, 0.9);
+  // salon
+  esya('kanepe', -27, 12.9, -23, 13.7, 0, 0.85); esya('koltuk', -20.5, 12, -19, 13.6, 0, 0.9); esya('tvdolap', -13, 3, -12.2, 6.5, 0, 0.9); esya('komodin', -29.6, 9.5, -28.8, 10.3, 0, 0.6);
+  // mutfak
+  esya('buzdolabi', -16, 14.3, -14.6, 15.2, 0, 1.9); esya('buzdolabi', -12.9, 22, -12.2, 23.3, 0, 1.9);
+  // kiler
+  esya('camasirMak', -18, 38.8, -17, 39.7, 0, 0.9); esya('camasirMak', -16.6, 38.8, -15.6, 39.7, 0, 0.9); esya('camasirlik', -26, 30, -23.5, 30.6, 0, 1.4);
+  // yemek odası
+  esya('bufe', -3.5, 39, -0.5, 39.7, 0, 1.3); esya('koltuk', -11.5, 21.5, -10, 23, 0, 0.9); esya('buzdolabi', -1.2, 20.4, -0.2, 21.4, 0, 1.9);
+  // yatak odası
+  esya('komodin', 10.9, 26.2, 11.7, 27, 0, 0.6); esya('komodin', 10.9, 21, 11.7, 21.8, 0, 0.6); esya('camasirlik', 5, 33, 7.5, 33.6, 0, 1.4); esya('yatak', 0.4, 28, 3.6, 31.5, 0, 0.6);
+  // misafir odası
+  esya('kanepe', 19, 13, 23, 13.7, 0, 0.85); esya('komodin', 23.8, 0.4, 24.6, 1.2, 0, 0.6); esya('tvdolap', 12.3, 3, 13, 6, 0, 0.9);
+  // kafes odası
+  esya('camasirMak', 28.8, 14.4, 29.7, 15.4, 0, 0.9); esya('dondurucu', 15, 24.6, 17.2, 25.7, 0, 0.9);
+  // ambar
+  esya('raf', 29, 27, 29.7, 31, 0, 2.1); esya('dondurucu', 22.4, 38.6, 24.6, 39.7, 0, 0.9);
+  // üst kat
+  esya('komodin', -25.8, 0.4, -25, 1.2, 1, 0.6); esya('camasirlik', -20, 10, -17.5, 10.6, 1, 1.4); esya('koltuk', -15, 12, -13.5, 13.5, 1, 0.9);
+  esya('kanepe', -5, 0.4, -1, 1.1, 1, 0.85); esya('tvdolap', 3, 19, 6, 19.7, 1, 0.9); esya('koltuk', 6.5, 12, 8, 13.5, 1, 0.9);
+  esya('komodin', 25, 0.4, 25.8, 1.2, 1, 0.6); esya('komodin', 25, 18.6, 25.8, 19.4, 1, 0.6); esya('dolap', 29, 8, 29.7, 11, 1, 2.2);
+  esya('yatak', -17, 36, -13, 39.6, 1, 0.6); esya('komodin', -18, 38.8, -17.2, 39.6, 1, 0.6);
+  esya('kanepe', 6, 39, 10, 39.7, 1, 0.85); esya('kitaplik', 11, 33, 11.7, 37, 1, 2); esya('camasirlik', 18, 33, 20.5, 33.6, 1, 1.4);
 
   // ===== Bahçe =====
   kutu(-52, 44, -40, 54, 0, 'ahir');                 // ahır
@@ -184,20 +209,10 @@ const Dunya = (() => {
   kutu(-SINIR - 2, -SINIR - 2, SINIR + 2, -SINIR, 0, 'sinir'); kutu(-SINIR - 2, SINIR, SINIR + 2, SINIR + 2, 0, 'sinir');
   kutu(-SINIR - 2, -SINIR, -SINIR, SINIR, 0, 'sinir'); kutu(SINIR, -SINIR, SINIR + 2, SINIR, 0, 'sinir');
 
-  // ---------- Yumurta sepeti yerleri (39 yer, her maçta 6'sı rastgele) ----------
-  const SEPET_YERLERI = [
-    [-5, 4, 0], [6, 15, 0], [-10.5, 18, 0], [9, 4, 0],
-    [-27, 10, 0], [-18, 4, 0], [-14.5, 8, 0],
-    [-26, 23.5, 0], [-21, 16.5, 0], [-14, 18, 0],
-    [-26, 29, 0], [-20, 36, 0], [-14, 30, 0],
-    [-10, 23, 0], [-2, 37, 0], [-6, 32, 0],
-    [3, 23, 0], [10, 30, 0], [3, 33, 0],
-    [15, 3, 0], [27, 11, 0], [20, 12, 0],
-    [28.5, 15.5, 0], [14, 16.5, 0],
-    [20, 30, 0], [28, 29, 0], [19, 36, 0],
-    [-20, 8, 1], [-27, 14, 1], [-4, 4, 1], [6, 16, 1], [20, 10, 1], [16, 17, 1],
-    [-17, 25, 1], [-27, 25, 1], [-8, 24, 1], [8, 36, 1], [20, 30, 1], [16, 38, 1],
-  ];
+  // ---------- Yumurta sepeti yerleri (45 yer, her maçta 6'sı rastgele) ----------
+  // köşelerde, eşyaların yanında/arkasında: yumurta ortada durmaz, aranır
+  const SEPET_YERLERI = [[-10.4,3.1,0],[5.2,3,0],[10.2,17.6,0],[-2.2,17.8,0],[-28.2,13.3,0],[-18.4,13.3,0],[-13.5,2.5,0],[-29.2,11,0],[-15.8,2.1,0],[-17,15,0],[-13.4,23.7,0],[-27.5,39.2,0],[-14.5,39.2,0],[-24.8,31.3,0],[-13,27,0],[-11.2,24,0],[-0.8,38.4,0],[-11.2,39.2,0],[11.2,28,0],[0.9,32.3,0],[7.9,34.3,0],[11.4,36.8,0],[18.2,13.3,0],[24.2,2,0],[13.6,2.4,0],[29.2,4.8,0],[28.4,16.2,0],[13.2,15.2,0],[17.8,25.4,0],[28.6,32.2,0],[12.7,33,0],[17.3,39.3,0],
+    [-24.5,0.9,1],[-16.2,10.3,1],[-15.6,13.9,1],[-0.4,1.6,1],[6.5,19.2,1],[8.6,13,1],[25.4,2,1],[24.4,19.2,1],[29.2,12,1],[-17.6,37.5,1],[10.6,39.2,1],[11.3,32.3,1],[21,33.3,1]];
 
   // ---------- Yardımcılar ----------
   const evIcinde = (x, z) => x > EV.x1 && x < EV.x2 && z > EV.z1 && z < EV.z2;
@@ -222,7 +237,7 @@ const Dunya = (() => {
   // Açıklık bu oyuncuyu durdurur mu?
   function aciklikKapali(a, rol, tahta) {
     if (a.tur === 'pencere') return rol === 'ciftci' || !!tahta[a.id];
-    if (a.tur === 'kapi') return rol !== 'ciftci' && !!tahta[a.id];
+    if (a.tur === 'kapi') return !!tahta[a.id];   // ev kapısı: kapalıyken kimse geçemez (çiftçi E ile açar)
     return rol !== 'ciftci' && !!tahta[a.id];   // dam kapağı
   }
 
@@ -436,7 +451,8 @@ const Dunya = (() => {
       const ac = ACIK[kat][i];
       if (ac) {
         const a = ACIKLIKLAR[ac - 1];
-        if (ciftci) return a.tur === 'pencere' ? -1 : 0;
+        if (ciftci) return a.tur === 'pencere' ? -1 : (a.tur === 'kapi' && tahta[a.id] ? 2 : 0);   // çiftçi kapalı kapıyı açar
+        if (a.tur === 'kapi') return tahta[a.id] ? -1 : 0;   // sansar kapalı kapıdan geçemez
         return tahta[a.id] ? 6 * tahta[a.id] : 0;
       }
       return 0;

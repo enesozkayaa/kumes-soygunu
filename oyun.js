@@ -5,7 +5,7 @@
 // =============================================================
 
 const Oyun = (() => {
-  const SURUM = 2;   // sw.js ONBELLEK numarasıyla aynı tut
+  const SURUM = 3;   // sw.js ONBELLEK numarasıyla aynı tut
   const $ = id => document.getElementById(id);
   const D = Dunya, K = D.KARAKTER;
   const dokun = matchMedia('(pointer: coarse)').matches;
@@ -283,6 +283,7 @@ const Oyun = (() => {
     switch (m.tur) {
       case 'basladi': Ses.basla(); buyuk('🥚 SOYGUN BAŞLADI!', benC ? 'Sansarlar geliyor! Tüfeğin hazır.' : 'Evdeki altın yumurtaları yuvaya taşı!', 2600); break;
       case 'tahta': Ses.tahta(benC ? 1 : 0.4); break;
+      case 'kapi': { const a = D.ACIKLIKLAR[m.id]; Ses.tik(); Ses.kirma(sesGucu(a.cx, a.cz) * 0.5); if (!benC && m.acik && sesGucu(a.cx, a.cz) > 0.5) akis('🚪 ' + a.ad + ' açıldı!', 'iyi'); break; }
       case 'vur': if (!ben) { const a = D.ACIKLIKLAR[m.id]; O.tahtalar[m.id].userData.vurT = O.t; Ses.kirma(sesGucu(a.cx, a.cz)); } break;
       case 'tahtaDustu': { const a = D.ACIKLIKLAR[m.id]; Ses.tahtaKir(sesGucu(a.cx, a.cz) * 0.7); Sahne.toz(a.cx, D.KAT_Y[a.icKat] + 1, a.cz, 0x8a6a3a, 10); if (ben) akis('🪓 Bir tahta düştü! ' + m.kalan + ' tahta kaldı.', 'iyi'); else if (benC) akis('🪓 ' + a.ad + ': bir tahta söküldü (' + m.kalan + ' kaldı)', 'kotu'); break; }
       case 'tuzak': Ses.tik(); if (benC) akis(m.tt === 'kapan' ? '🪤 Kapan kuruldu.' : '🛢️ Yağ döküldü.', 'iyi'); break;
@@ -331,7 +332,7 @@ const Oyun = (() => {
     if (ilkKonum && benR && O.ben) { O.ben.x = benR.x; O.ben.z = benR.z; O.ben.kat = benR.kat; ilkKonum = false; kam.yaw = O.benimRol === 'ciftci' ? -Math.PI / 2 : Math.PI / 2; kam.pitch = 0.5; Sahne.kameraAyarla(O.ben.x, O.ben.y, O.ben.z, 1, true, kam.yaw, kam.pitch, O.ben.kat, O.kar.get(O.benNo).K.boy); }
     if (benR) O.benOnceki = benR.durum;
     // tahtalar (her açıklıkta 0-3 tahta)
-    m.th.forEach((v, i) => { const t = O.tahtalar[i]; t.userData.adet = v; t.visible = v > 0; t.userData.parcalar.forEach((p, j) => { p.visible = j < v; }); t.userData.kr = m.kr[i]; });
+    m.th.forEach((v, i) => { const t = O.tahtalar[i]; t.userData.adet = v; if (t.userData.kapi) { t.userData.acik = !v; return; } t.visible = v > 0; t.userData.parcalar.forEach((p, j) => { p.visible = j < v; }); t.userData.kr = m.kr[i]; });
     // tuzaklar
     const varolan = new Set();
     m.tz.forEach(([id, tur, x, z, kat]) => {
@@ -379,7 +380,7 @@ const Oyun = (() => {
   const kam = { yaw: Math.PI / 2, pitch: 0.42 };
   const kilitli = () => document.pointerLockElement === cv;
   // pitch < 0: kamera aşağıdan yukarı bakar (dama nişan almak için)
-  const kamDondur = (dx, dy, hiz) => { kam.yaw += dx * hiz; kam.pitch = Math.max(-0.75, Math.min(1.15, kam.pitch + dy * hiz)); };
+  const kamDondur = (dx, dy, hiz) => { kam.yaw += dx * hiz; kam.pitch = Math.max(-1.35, Math.min(1.45, kam.pitch + dy * hiz)); };
   addEventListener('mousemove', e => { if (kilitli()) kamDondur(e.movementX, e.movementY, 0.0028); });
   cv.addEventListener('mousedown', e => {
     if (dokun || !O || O.bitti || e.button !== 0) return;
@@ -425,9 +426,21 @@ const Oyun = (() => {
   function nisan() {
     const g = O.ben, gy = g.y + 1.5;
     if (!dokun) {
-      const C = Sahne.camera; C.getWorldDirection(_v);
-      const tx = C.position.x + _v.x * 14, ty = C.position.y + _v.y * 14, tz = C.position.z + _v.z * 14;
-      return { yaw: kam.yaw, pitch: Math.atan2(ty - gy, Math.hypot(tx - g.x, tz - g.z)) };
+      // artı işaretinin gösterdiği noktayı bul (kameradan ışın), tüfeği tam oraya çevir
+      const C = Sahne.camera, P = C.position; C.getWorldDirection(_v);
+      let tHit = 30;
+      if (O.benimRol === 'ciftci') O.kar.forEach((c, no) => {
+        if (no === O.benNo || !c.h || c.h.durum !== 0 || !c.gorunur) return;
+        const vx = c.s.x - P.x, vy = c.s.y + 0.35 - P.y, vz = c.s.z - P.z, t = vx * _v.x + vy * _v.y + vz * _v.z;
+        if (t < 0.5 || t > tHit) return;
+        if (Math.hypot(vx - _v.x * t, vy - _v.y * t, vz - _v.z * t) < 0.55) tHit = t;
+      });
+      const hl = Math.hypot(_v.x, _v.z);
+      if (hl > 0.05) { const f = D.isinKes(P.x, P.z, P.x + _v.x * tHit, P.z + _v.z * tHit, { kat: g.kat, mermi: true, tahta: O.d ? O.d.th : [] }); tHit = Math.max(1, f * tHit); }
+      if (_v.y < -0.05) tHit = Math.min(tHit, (D.KAT_Y[g.kat] + 0.3 - P.y) / _v.y);   // yere bakıyorsa yerdeki nokta
+      const tx = P.x + _v.x * tHit, ty = P.y + _v.y * tHit, tz = P.z + _v.z * tHit, yat = Math.hypot(tx - g.x, tz - g.z);
+      if (yat < 1.2) return { yaw: kam.yaw, pitch: Math.atan2(ty - gy, Math.max(0.3, yat)) };
+      return { yaw: Math.atan2(tz - g.z, tx - g.x), pitch: Math.atan2(ty - gy, yat) };
     }
     if (O.benimRol === 'ciftci') {   // dokunmatik: yöne bakan en yakın sansara yardım (damdakiler dahil)
       let en = null, ed = 1e9;
@@ -447,7 +460,7 @@ const Oyun = (() => {
   function yakinTahta() {
     const g = O.ben, th = O.d?.th; if (!g || !th) return null;
     let en = null, ed = 1e9;
-    for (const a of D.ACIKLIKLAR) { if (!th[a.id] || !a.kats.includes(g.kat)) continue; const d = Math.hypot(g.x - a.cx, g.z - a.cz); if (d < a.kirR + 0.5 && d < ed) { ed = d; en = a; } }
+    for (const a of D.ACIKLIKLAR) { if (a.tur === 'kapi' || !th[a.id] || !a.kats.includes(g.kat)) continue; const d = Math.hypot(g.x - a.cx, g.z - a.cz); if (d < a.kirR + 0.5 && d < ed) { ed = d; en = a; } }
     return en;
   }
   let sonVur = 0;
@@ -497,6 +510,7 @@ const Oyun = (() => {
     const c = O.d?.c; if (!c) return;
     const kalan = tur === 'kapan' ? c[5] : c[6];
     if (kalan <= 0) { akis(tur === 'kapan' ? '🪤 Kapanın kalmadı.' : '🛢️ Yağın kalmadı.'); return; }
+    if (O.ben.kat === 0 && D.ACIKLIKLAR.some(a => a.tur === 'kapi' && Math.hypot(O.ben.x - a.cx, O.ben.z - a.cz) < 2.4)) { akis('🚪 Kapının önüne tuzak kurulmaz.'); return; }
     if (O.tuzaklar.size && [...O.tuzaklar.values()].some(t => t.userData.kat === O.ben.kat && Math.hypot(t.userData.x - O.ben.x, t.userData.z - O.ben.z) < 1.4)) { akis('Buraya çok yakın başka tuzak var.'); return; }
     eve({ tip: 'kur', tur });
   }
@@ -604,7 +618,7 @@ const Oyun = (() => {
         else if (D.misirda(s.x, s.z) && (benC) && d > 5) gor = false;
       }
       if (benim && (h.bay & 1)) s.saydam = 0.55;
-      if (benim && Sahne.kamYakin) s.saydam = Math.max(s.saydam, 0.6);   // kamera duvara sıkışınca kendi karakterin saydamlaşır
+      if (benim && (Sahne.kamYakin || kam.pitch > 1.15)) s.saydam = Math.max(s.saydam, 0.6);   // kamera sıkışınca ya da aşağı bakınca kendi karakterin saydamlaşır   // kamera duvara sıkışınca kendi karakterin saydamlaşır
       if (ayni && (h.bay & 1)) gor = gor || true;
       c.gorunur = gor;
       c.K.g.visible = gor;
@@ -628,6 +642,7 @@ const Oyun = (() => {
     O.tahtalar.forEach((t, i) => {
       const kr = t.userData.kr || 0;
       t.position.copy(t.userData.asil);
+      if (t.userData.kapi) { const m = t.userData.mentese, h = t.userData.acik ? t.userData.acikAci : 0; m.rotation.y += (h - m.rotation.y) * Math.min(1, dt * 6); t.visible = true; return; }
       const sars = Math.max(0, 1 - (O.t - (t.userData.vurT ?? -9)) / 0.18);   // vurunca kısa sarsıntı
       if (t.visible && (sars > 0 || kr > 0.02)) { const s = sars + kr * 0.25; t.position.x += Math.sin(O.t * 60 + i) * 0.05 * s; t.rotation.x = Math.sin(O.t * 47) * 0.06 * s; }
       else t.rotation.x = 0;
@@ -723,12 +738,14 @@ const Oyun = (() => {
     if (benC) {
       if (d.c[0] >= 0) return '🤲 Sansarı kafese götür (kafesin yanına gelince içine atarsın)';
       if (O.faz === 'oyun') for (const [no, c] of O.kar) if (no !== O.benNo && c.h && (c.h.durum === 1 || c.h.durum === 2) && c.h.kat === g.kat && Math.hypot(c.s.x - g.x, c.s.z - g.z) < 2) { O.eylemVar = true; return `E: ${ad(no)}'ı kucakla`; }
-      if (d.c[4] > 0) for (const a of D.ACIKLIKLAR) if (d.th[a.id] < D.TAHTA_KAT && a.kats.includes(g.kat) && Math.hypot(g.x - a.cx, g.z - a.cz) < a.kirR + 0.5) { O.eylemVar = true; return `E: ${a.ad} — tahta çak (${d.c[4]} tahta kaldı)`; }
+      for (const a of D.ACIKLIKLAR) if (a.tur === 'kapi' && g.kat === 0 && Math.hypot(g.x - a.cx, g.z - a.cz) < 2.3) { O.eylemVar = true; return d.th[a.id] ? `E: ${a.ad} — aç` : `E: ${a.ad} — kapat (açık kalırsa sansarlar girer!)`; }
+      if (d.c[4] > 0) for (const a of D.ACIKLIKLAR) if (a.tur !== 'kapi' && d.th[a.id] < D.TAHTA_KAT && a.kats.includes(g.kat) && Math.hypot(g.x - a.cx, g.z - a.cz) < a.kirR + 0.5) { O.eylemVar = true; return `E: ${a.ad} — tahta çak (${d.c[4]} tahta kaldı)`; }
       for (const t of d.tn) if (g.kat === 0 && Math.hypot(g.x - t[0], g.z - t[1]) < 1.8) { O.eylemVar = true; return 'E: Tünel ağzını kapat'; }
       return O.faz === 'hazirlik' ? '🔨 Pencere/kapı/dam kapağının yanında E: tahta · 1: kapan · 2: yağ' : (dokun ? '' : 'Artıyı sansara çevir, tıkla: ateş · E: eylem · 1/2: tuzak');
     }
     if (O.faz === 'hazirlik') return '🌲 Çiftçi evi hazırlıyor… Soygun birazdan başlıyor!';
     if (d.tn.length === 2 && g.kat === 0) for (const t of d.tn) if (Math.hypot(g.x - t[0], g.z - t[1]) < 1.5) { O.eylemVar = true; return 'E: Tünelden geç'; }
+    for (const a of D.ACIKLIKLAR) if (a.tur === 'kapi' && d.th[a.id] && g.kat === 0 && Math.hypot(g.x - a.cx, g.z - a.cz) < 2.3) return '🚪 Kapı kapalı: sadece çiftçi açabilir. Pencereden ya da damdan gir!';
     { const a = yakinTahta(); if (a) { O.eylemVar = false; O.tahtaYakin = true; return `🪓 ${dokun ? '🪓 düğmesine' : 'Fareyle'} art arda vur! ${a.ad}: ${d.th[a.id]} tahta · bu tahta %${Math.round(d.kr[a.id] * 100)}`; } }
     if (Math.hypot(g.x - D.KAFES.kapiX, g.z - D.KAFES.kapiZ) < 3 && d.kur > 0) return '🔓 Kafes kapısında dur: arkadaşlarını kurtarıyorsun!';
     if (benH.yum) return '🥚 Yumurtayı kuzeydeki YUVA\'ya götür!';

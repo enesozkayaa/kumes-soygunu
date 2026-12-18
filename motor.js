@@ -25,7 +25,7 @@ const Motor = (() => {
       ayar, t: -ayar.hazirlik, faz: 'hazirlik', bitti: false,
       oyuncular: oyuncular.map((o, no) => ({ ...o, no })),
       govde: {}, s: {}, bot: {}, isin: {},
-      yum: [], tahta: D.ACIKLIKLAR.map(() => 0), kirma: D.ACIKLIKLAR.map(() => 0),
+      yum: [], tahta: D.ACIKLIKLAR.map(a => a.tur === 'kapi' ? 1 : 0), kirma: D.ACIKLIKLAR.map(() => 0),
       tuzak: [], tuzakNo: 0, tunel: [], fuze: [], kur: 0, teslim: 0, sonDurum: -1e9, yolKota: 0,
       istat: { vurus: 0, hapis: 0, kacis: 0, kurtarma: 0, tahtaKir: 0 },
     };
@@ -125,7 +125,7 @@ const Motor = (() => {
   // ---------- Eylemler ----------
   function ates(no, yaw, pitch = 0) {
     if (!Number.isFinite(pitch)) pitch = 0;
-    pitch = Math.max(-1.2, Math.min(1.2, pitch));
+    pitch = Math.max(-1.45, Math.min(1.45, pitch));
     if (M.faz !== 'oyun' || no !== M.ciftci) return;
     const cs = M.s[no], g = M.govde[no];
     if (cs.durum !== 'serbest' || cs.tasinan >= 0 || cs.mermi <= 0 || M.t - cs.sonAtes < S.bekle || g.ucus) return;
@@ -144,10 +144,11 @@ const Motor = (() => {
       if (yan < h.r + S.genis + boy * 0.02) { en = boy; vurulan = n; }
     });
     // Katlar arası atış: yerden dama (yukarı nişan) ya da damdan yere (aşağı nişan)
-    let p3 = 0;
+    let iz = en / Math.max(0.25, Math.cos(pitch));   // izin 3B boyu (nişan açısı boyunca)
+    if (pitch < 0) iz = Math.min(iz, (g.y + 1.5 - D.KAT_Y[g.kat]) / Math.max(0.05, -Math.sin(pitch)));   // yere çarpar
     const kat3 = katArasiHedef(g, yaw, pitch);
-    if (kat3 && (vurulan < 0 || kat3.l < en)) { vurulan = kat3.no; en = kat3.l; p3 = pitch; }   // yukarı/aşağı atışı aşağıdaki duvar kesmez
-    yay({ tip: 'ates', no, x: yuv(ox), z: yuv(oz), kat: g.kat, yaw: yuv(yaw), l: yuv(en), v: vurulan, p: yuv(p3) });
+    if (kat3 && (vurulan < 0 || kat3.l < en)) { vurulan = kat3.no; en = kat3.l; iz = kat3.l; }   // yukarı/aşağı atışı aşağıdaki duvar kesmez
+    yay({ tip: 'ates', no, x: yuv(ox), z: yuv(oz), kat: g.kat, yaw: yuv(yaw), l: yuv(iz), v: vurulan, p: yuv(pitch) });
     if (vurulan >= 0) sersem(vurulan, 'tufek');
   }
   // Çiftçi evin dışında yerdeyken damdakini, damdayken dışarıda yerdekini vurabilir.
@@ -197,11 +198,16 @@ const Motor = (() => {
         sansarNolar().forEach(n => { const ss = M.s[n], h = M.govde[n]; if ((ss.durum === 'sersem' || ss.durum === 'kapan') && h.kat === g.kat && !D.guvenli(h.x, h.z, h.kat)) { const d = mesafe(g, h); if (d < ed) { ed = d; en = n; } } });
         if (en !== null) { M.s[en].durum = 'tasiniyor'; M.s[en].kacis = 0; s.tasinan = en; olay('kucakladi', { no: en }); return; }
       }
-      // 2) tahta çak
+      // 2) ev kapısını aç / kapat (sadece çiftçi)
+      {
+        const k = D.ACIKLIKLAR.filter(a => a.tur === 'kapi' && a.kats.includes(g.kat)).map(a => [a, Math.hypot(g.x - a.cx, g.z - a.cz)]).filter(([, d]) => d < 2.3).sort((p, q) => p[1] - q[1])[0];
+        if (k) { kapiDegis(k[0].id, no); return; }
+      }
+      // 3) tahta çak
       if (s.env.tahta > 0) {
         let en = null, ed = 9;
         D.ACIKLIKLAR.forEach(a => {
-          if (M.tahta[a.id] >= D.TAHTA_KAT || !a.kats.includes(g.kat)) return;
+          if (a.tur === 'kapi' || M.tahta[a.id] >= D.TAHTA_KAT || !a.kats.includes(g.kat)) return;
           const d = Math.hypot(g.x - a.cx, g.z - a.cz);
           if (d < a.kirR + 0.5 && d < ed) { ed = d; en = a; }
         });
@@ -224,11 +230,20 @@ const Motor = (() => {
     isinla(no, h.x + 0.9, h.z, 0);
     olay('tunel', { no });
   }
+  // kapı aç/kapat; eşikte sansar varken kapanmaz
+  function kapiDegis(id, no) {
+    const a = D.ACIKLIKLAR[id];
+    if (!M.tahta[id] && [...sansarNolar(), M.ciftci].some(n => { const h = M.govde[n]; return M.s[n].durum !== 'elendi' && h.x > a.x1 - 0.5 && h.x < a.x2 + 0.5 && h.z > a.z1 - 0.6 && h.z < a.z2 + 0.6 && h.kat === 0; })) return false;
+    M.tahta[id] = M.tahta[id] ? 0 : 1;
+    olay('kapi', { id, acik: !M.tahta[id], no });
+    return true;
+  }
   function tuzakKur(no, tur) {
     if (no !== M.ciftci || M.bitti || !['kapan', 'yag'].includes(tur)) return;
     const s = M.s[no], g = M.govde[no];
     if (s.durum !== 'serbest' || s.env[tur] <= 0 || g.ucus || D.merdivenTespit(g.x, g.z, g.kat)) return;
     if (M.tuzak.some(t => t.kat === g.kat && Math.hypot(t.x - g.x, t.z - g.z) < 1.4)) return;
+    if (g.kat === 0 && D.ACIKLIKLAR.some(a => a.tur === 'kapi' && Math.hypot(g.x - a.cx, g.z - a.cz) < 2.4)) return;   // kapının önüne tuzak kurulmaz
     s.env[tur]--;
     M.tuzak.push({ id: M.tuzakNo++, tur, x: yuv(g.x), z: yuv(g.z), kat: g.kat });
     olay('tuzak', { tt: tur });
@@ -238,6 +253,7 @@ const Motor = (() => {
     if (o.rol !== 'sansar' || M.faz !== 'oyun' || s.durum !== 'serbest' || M.t < s.hazirT || g.ucus) return false;
     if (!Number.isFinite(yaw)) yaw = g.yaw;
     const k = K[o.tip];
+    if (s.hak === undefined || s.hak <= 0) s.hak = k.hak || 1;   // Fişekçi: art arda 2 fişek, sonra bekleme
     switch (o.tip) {
       case 'tombik': s.atakT = M.t + 0.5; if (o.bot) D.atil(g, yaw, 5, 0.4, false); break;
       case 'simsek': if (o.bot) D.atil(g, yaw, 6.5, 0.32, true); break;
@@ -257,7 +273,8 @@ const Motor = (() => {
         break;
       }
     }
-    s.hazirT = M.t + k.cd;
+    s.hak--;
+    s.hazirT = M.t + (s.hak > 0 ? 0.8 : k.cd);
     olay('yet', { no, yt: o.tip, yaw: yuv(yaw) });
     return true;
   }
@@ -321,14 +338,14 @@ const Motor = (() => {
     if (M.faz === 'hazirlik') {
       if (!b.plan) {
         const ac = D.ACIKLIKLAR.map(a => a.id);
-        const kapilar = karistir(ac.filter(i => D.ACIKLIKLAR[i].tur !== 'pencere'));
+        const kapilar = karistir(ac.filter(i => D.ACIKLIKLAR[i].tur === 'kapak'));   // ev kapılarına tahta çakılmaz (kapı zaten kilitli)
         const pencereler = karistir(ac.filter(i => D.ACIKLIKLAR[i].tur === 'pencere'));
         const tahtalar = [...kapilar.slice(0, 2), ...pencereler, ...kapilar.slice(2)].slice(0, D.ENVANTER.tahta);
         b.plan = [];
         tahtalar.forEach(id => { const a = D.ACIKLIKLAR[id]; b.plan.push({ tur: 'tahta', x: a.ic[0], z: a.ic[1], kat: a.icKat }); });
         const sepetler = karistir(M.yum.map(y => y));
         for (let i = 0; i < D.ENVANTER.kapan; i++) { const y = sepetler[i % sepetler.length], a = ras(0, 6.28); b.plan.push({ tur: 'kapan', x: y.x + Math.cos(a) * 1.3, z: y.z + Math.sin(a) * 1.3, kat: y.kat }); }
-        const yagYer = karistir(D.ACIKLIKLAR.filter(a => a.tur !== 'kapak').map(a => [a.ic[0], a.ic[1], 0]));   // pencerelerin iç dibine
+        const yagYer = karistir(D.ACIKLIKLAR.filter(a => a.tur === 'pencere').map(a => [a.ic[0], a.ic[1], 0]));   // pencerelerin iç dibine
         for (let i = 0; i < D.ENVANTER.yag; i++) { const [x, zz, k] = yagYer[i]; b.plan.push({ tur: 'yag', x, z: zz, kat: k }); }
         b.plan.forEach(p => { const q = { x: p.x, z: p.z, kat: p.kat }; D.carpis(q, 0.5, { rol: 'ciftci', tahta: [] }); p.x = q.x; p.z = q.z; });
         // en yakından başlayarak sırala (kat değiştirmek pahalı)
@@ -402,7 +419,7 @@ const Motor = (() => {
     if (yer && mesafe(g, yer) < 30 && mesafe(g, yer) > 3.5) { const r = yolaGit(no, b, yer.x, yer.z, yer.kat); takilmaKontrol(no, b, true); return r; }
     // kırılan tahtayı yenile
     if (s.env.tahta > 0) {
-      const a = D.ACIKLIKLAR.filter(a => M.tahta[a.id] < D.TAHTA_KAT).sort((p, q) => Math.hypot(g.x - p.cx, g.z - p.cz) - Math.hypot(g.x - q.cx, g.z - q.cz))[0];
+      const a = D.ACIKLIKLAR.filter(a => a.tur !== 'kapi' && M.tahta[a.id] < D.TAHTA_KAT).sort((p, q) => Math.hypot(g.x - p.cx, g.z - p.cz) - Math.hypot(g.x - q.cx, g.z - q.cz))[0];
       if (a && Math.hypot(g.x - a.cx, g.z - a.cz) < 14) {
         if (g.kat === a.icKat && Math.hypot(g.x - a.ic[0], g.z - a.ic[1]) < 0.9) { eylem(no); return [0, 0]; }
         const r = yolaGit(no, b, a.ic[0], a.ic[1], a.icKat); takilmaKontrol(no, b, true); return r;
@@ -460,7 +477,7 @@ const Motor = (() => {
     }
     // tombik ve fişekçi tahtalı açıklıklara saldırır
     if (hazir && (o.tip === 'tombik' || o.tip === 'fisekci')) {
-      const a = D.ACIKLIKLAR.find(a => M.tahta[a.id] && a.kats.includes(g.kat) && Math.hypot(g.x - a.cx, g.z - a.cz) < (o.tip === 'tombik' ? 3 : 9));
+      const a = D.ACIKLIKLAR.find(a => a.tur !== 'kapi' && M.tahta[a.id] && a.kats.includes(g.kat) && Math.hypot(g.x - a.cx, g.z - a.cz) < (o.tip === 'tombik' ? 3 : 9));
       if (a && D.isinKes(g.x, g.z, a.cx, a.cz, { kat: g.kat, mermi: true, tahta: [] }) >= 1) yetenek(no, Math.atan2(a.cz - g.z, a.cx - g.x));
     }
     // önünde çakılı tahta varsa vur (tık tık)
@@ -552,6 +569,13 @@ const Motor = (() => {
       if (M.bitti) return;
       const hareketli = (o.rol === 'ciftci' ? s.durum === 'serbest' : s.durum === 'serbest');
       if (!hareketli) continue;
+      // bot çiftçi: kapalı kapıya gelince açar, uzaklaşınca arkasından kapatır
+      if (o.rol === 'ciftci') D.ACIKLIKLAR.forEach(a => {
+        if (a.tur !== 'kapi' || g.kat !== 0) return;
+        const d = Math.hypot(g.x - a.cx, g.z - a.cz); b.actigi = b.actigi || {};
+        if (M.tahta[a.id] && d < 1.7) { if (kapiDegis(a.id, no)) b.actigi[a.id] = true; }
+        else if (!M.tahta[a.id] && b.actigi[a.id] && d > 3.2) { if (kapiDegis(a.id, no)) delete b.actigi[a.id]; }
+      });
       const ox = g.x, oz = g.z;
       D.adim(g, gi[0], gi[1], dt, hizCarpan(no), { rol: o.rol, tahta: M.tahta, hazirlik: M.faz === 'hazirlik', engel: o.rol === 'ciftci' ? kapanEngel() : null });
       g.vx = (g.x - ox) / dt; g.vz = (g.z - oz) / dt;
@@ -582,7 +606,7 @@ const Motor = (() => {
       // tombik atağı
       if (M.t < s.atakT) {
         if (cs.durum === 'serbest' && C.kat === g.kat && mesafe(g, C) < 1.9) { s.atakT = 0; ciftciSersem(2.2, 'atak'); }
-        if (M.t - (s.atakKir ?? -9) > 0.6) D.ACIKLIKLAR.forEach(a => { if (M.tahta[a.id] && a.kats.includes(g.kat) && Math.hypot(g.x - a.cx, g.z - a.cz) < (a.tur === 'kapak' ? 2.6 : 2)) { tahtaKir(a.id, n, 1); s.atakKir = M.t; } });
+        if (M.t - (s.atakKir ?? -9) > 0.6) D.ACIKLIKLAR.forEach(a => { if (a.tur !== 'kapi' && M.tahta[a.id] && a.kats.includes(g.kat) && Math.hypot(g.x - a.cx, g.z - a.cz) < (a.tur === 'kapak' ? 2.6 : 2)) { tahtaKir(a.id, n, 1); s.atakKir = M.t; } });
       }
       // yumurta topla
       if (yumSay(n) < kapasite(n)) {
@@ -615,7 +639,7 @@ const Motor = (() => {
         f.x += cx * h * kes; f.z += cz * h * kes; f.kalan -= h;
         if (kes < 1) {
           patla = true;
-          D.ACIKLIKLAR.forEach(a => { if (M.tahta[a.id] && a.kats.includes(f.kat) && f.x > a.x1 - 0.7 && f.x < a.x2 + 0.7 && f.z > a.z1 - 0.7 && f.z < a.z2 + 0.7) tahtaKir(a.id, f.sahip, 2); });
+          D.ACIKLIKLAR.forEach(a => { if (a.tur !== 'kapi' && M.tahta[a.id] && a.kats.includes(f.kat) && f.x > a.x1 - 0.7 && f.x < a.x2 + 0.7 && f.z > a.z1 - 0.7 && f.z < a.z2 + 0.7) tahtaKir(a.id, f.sahip, 2); });
         } else if (f.kalan <= 0) patla = true;
       }
       if (patla) { M.fuze.splice(i, 1); olay('patlama', { x: yuv(f.x), z: yuv(f.z), kat: f.kat }); }
@@ -658,7 +682,7 @@ const Motor = (() => {
     const o = M.oyuncular[no], s = M.s[no], g = M.govde[no];
     if (!o || o.rol !== 'sansar' || M.faz !== 'oyun' || s.durum !== 'serbest' || M.t < (s.vurT ?? -9)) return false;
     let en = null, ed = 1e9;
-    D.ACIKLIKLAR.forEach(a => { if (!M.tahta[a.id] || !a.kats.includes(g.kat)) return; const d = Math.hypot(g.x - a.cx, g.z - a.cz); if (d < a.kirR + 0.5 && d < ed) { ed = d; en = a; } });
+    D.ACIKLIKLAR.forEach(a => { if (a.tur === 'kapi' || !M.tahta[a.id] || !a.kats.includes(g.kat)) return; const d = Math.hypot(g.x - a.cx, g.z - a.cz); if (d < a.kirR + 0.5 && d < ed) { ed = d; en = a; } });
     if (!en) return false;
     s.vurT = M.t + 0.33;
     M.kirma[en.id] += o.tip === 'tombik' ? 2 : 1;
