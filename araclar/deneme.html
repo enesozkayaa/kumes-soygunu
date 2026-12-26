@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- Geliştirme sayfası: ev, eşya, bahçe, model ve efektleri tek tek görmek için. Oyunun parçası değil, SES ÇIKARMAZ. -->
+<html lang="tr">
+<head>
+<meta charset="utf-8"><title>Kümes Soygunu deneme</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#222;color:#fff;font:13px system-ui}canvas{position:fixed;inset:0;width:100%;height:100%}#bilgi{position:fixed;left:8px;top:8px;background:#000a;padding:4px 8px;border-radius:6px;white-space:pre;pointer-events:none}</style>
+</head>
+<body>
+<canvas id="sahne"></canvas><div id="bilgi"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script>
+// Kullanım: deneme.html?js=alet.js,esya.js,ev.js,bahce.js&d=deneme-ev&saat=ikindi&grafik=yuksek&fov=60&w=1500&h=900
+// Temel dosyalar (gorsel, doku, gok, sekil, dunya) hep yüklenir. d: araclar/ içindeki deneme betiği.
+const Q = new URLSearchParams(location.search);
+// resimler ekran bölmesinin boyundan bağımsız, hep aynı boyda çizilsin
+const BOY = { w: +(Q.get('w') || 1500), h: +(Q.get('h') || 900) }; for (const [a, f] of [['innerWidth', () => BOY.w], ['innerHeight', () => BOY.h], ['devicePixelRatio', () => 1]]) Object.defineProperty(window, a, { get: f, set() { }, configurable: true });
+window.HATA = []; { const e = console.error; console.error = (...a) => { HATA.push(a.map(q => q?.stack || String(q)).join(' ').slice(0, 900)); e(...a); }; }
+addEventListener('error', e => HATA.push(e.message + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno)); addEventListener('unhandledrejection', e => HATA.push('söz: ' + (e.reason?.stack || e.reason)));
+// ses güvenliği: bu sayfada hiçbir ses hoparlöre gitmez
+{ const K = window.AudioContext || window.webkitAudioContext; if (K) { const eski = K.prototype.createGain; Object.defineProperty(K.prototype, 'destination', { get() { return this._sus ??= (() => { const g = eski.call(this); g.gain.value = 0; return g; })(); } }); } HTMLMediaElement.prototype.play = function () { return Promise.resolve(); }; }
+const dosya = ['gorsel.js', 'doku.js', 'doku-koy.js', 'gok.js', 'sekil.js', 'kati-veri.js', 'dunya.js', 'isik-veri.js', 'isik.js', ...(Q.get('js') || '').split(',').filter(Boolean)];
+(async () => {
+  for (const d of dosya) await new Promise((r, h) => { const s = document.createElement('script'); s.src = '../' + d + '?v=' + Date.now(); s.onload = r; s.onerror = () => { document.title = 'HATA ' + d; h(d); }; document.body.append(s); });
+  for (const ad of (Q.get('d') || 'deneme-ev').split(',')) await new Promise(bit => { const s = document.createElement('script'); s.onload = s.onerror = bit; s.src = ad + '.js?v=' + Date.now(); document.body.append(s); });
+})();
+// Resmi bilgisayardaki alıcıya yolla (yalnız geliştirirken): await kaydet('ad')
+async function kaydet(ad, el, w = 1500, kalite = 0.88) {
+  const k = el || document.getElementById('pano') || document.getElementById('sahne'); if (k.id === 'sahne' && typeof don === 'function') don(1);
+  const o = Math.min(1, w / k.width), c = document.createElement('canvas'); c.width = Math.round(k.width * o); c.height = Math.round(k.height * o); c.getContext('2d').drawImage(k, 0, 0, c.width, c.height);
+  const b = await new Promise(r => c.toBlob(r, 'image/jpeg', kalite)); const y = await fetch('http://127.0.0.1:8873/' + ad + '.jpg', { method: 'POST', body: b }); return (await y.text()) + ' ' + c.width + 'x' + c.height + ' ' + Math.round(b.size / 1024) + ' KB';
+}
+</script>
+</body>
+</html>

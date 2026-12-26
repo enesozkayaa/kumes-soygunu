@@ -3,10 +3,13 @@
 // Oyunu güncelleyip yüklerken ONBELLEK numarasını 1 artır (oyun.js SURUM ile aynı).
 // =============================================================
 
-const ONBELLEK = 'kumes-soygunu-v3';
+const ONBELLEK = 'kumes-soygunu-v4';
 const DOSYALAR = [
-  './', 'index.html', 'style.css', 'dunya.js', 'motor.js', 'sahne.js', 'ag.js', 'ses.js', 'oyun.js',
-  'manifest.webmanifest', 'ikonlar/ikon-192.png', 'ikonlar/ikon-512.png',
+  './', 'index.html', 'style.css',
+  'gorsel.js', 'doku.js', 'doku-koy.js', 'gok.js', 'sekil.js', 'alet.js', 'kati-veri.js', 'dunya.js', 'isik-veri.js', 'isik.js', 'esya.js', 'ev.js', 'agac.js', 'bahce.js',
+  'hayvan-veri.js', 'hayvan.js', 'insan-veri.js', 'insan.js', 'fizik.js', 'kumas.js', 'efekt.js', 'oynak.js', 'nesne.js', 'sahne.js',
+  'ag.js', 'ses.js', 'motor.js', 'oyun.js',
+  'resimler.jpg', 'manifest.webmanifest', 'ikonlar/ikon-192.png', 'ikonlar/ikon-512.png', 'ikonlar/yukleme.jpg',
 ];
 
 self.addEventListener('install', olay => {

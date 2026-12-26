@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Kümes Soygunu</title>
+  <meta name="description" content="Kümes Soygunu: 4 sansar çiftçinin evinden altın yumurtaları kaçırmaya çalışır, çiftçi tuz tüfeğiyle sersemletip kafese atar. Botlarla ya da online arkadaşlarınla, sesli sohbetli.">
+  <meta name="theme-color" content="#0e1a33">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="icon" href="ikonlar/ikon-192.png">
+  <link rel="apple-touch-icon" href="ikonlar/ikon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="sahne"></canvas>
+
+  <!-- Giriş -->
+  <section id="giris" class="ekran">
+    <div class="kart">
+      <div class="logo" aria-label="Kümes Soygunu"><span class="l1">KÜMES</span><span class="l2">SOYGUNU</span><span class="lYum">🥚</span></div>
+      <div class="logoAlt">Gece yarısı, köyde altın yumurta vurgunu!</div>
+      <p class="alt"><b>🦡 4 sansar</b> çiftçinin iki katlı evine dalıp sepetlerdeki <b>altın yumurtaları</b> ormandaki yuvaya kaçırmaya çalışır. <b>👨‍🌾 Çiftçi</b> evi tahtalar, tuzak kurar; tuz tüfeğiyle sansarları sersemletip kucaklar ve kafese atar!</p>
+      <label for="adim">Adın</label>
+      <input id="adim" maxlength="14" placeholder="Adın" autocomplete="off">
+      <button id="botlaBtn" class="ana">🤖 Botlarla oyna</button>
+      <button id="odaKurBtn" class="ikinci">🌐 Online oda aç</button>
+      <div class="satir">
+        <input id="odaKoduGir" maxlength="5" placeholder="ODA KODU" autocomplete="off" autocapitalize="characters">
+        <button id="katilBtn">Katıl</button>
+      </div>
+      <p id="girisDurum" class="durum"></p>
+      <details class="nasil">
+        <summary>📖 Nasıl oynanır?</summary>
+        <ul>
+          <li>5 kişilik oyun: 1 çiftçi + 4 sansar. Tek başına botlarla ya da online (2-5 kişi, boş yerlere bot girer). Mikrofonla konuşabilirsin: sansarlar birbirini her yerden duyar, çiftçiyle sansarlar ise sadece yakındayken.</li>
+          <li>🔨 <b>Hazırlık:</b> Oyun başlamadan çiftçi evi hazırlar: pencerelere ve dam kapağına <b>tahta çakar</b> (E, her açıklığa 3 kat tahta), yere <b>🪤 kapan</b> (1) ve <b>🛢️ yağ</b> (2) kurar. Sansarlar o sırada ormanda bekler.</li>
+          <li>🥚 <b>Yumurtalar:</b> Evde 22 yer var, her oyunda 6'sına rastgele sepet konur. Sansar yumurtanın üstünden geçince kapar, kuzeydeki <b>YUVA</b>'ya götürür. Hedef sayıda yumurta yuvaya ulaşırsa sansarlar kazanır.</li>
+          <li>🏠 <b>Ev:</b> Kocaman, iki katlı, toprak damlı; salon, mutfak, kiler, yatak odaları, ambar… Eşyaların içinden geçilmez. Dama doğudaki <b>merdivenden</b>, batıdaki <b>ceviz ağacından</b> tırmanılır ya da evin arkasındaki <b>traktör lastiğine</b> basıp zıplanır. Damdaki kapaktan üst kata inilir. <b>🪓 Tahtaları sökmek:</b> tahtanın yanında fareye art arda tıkla (telefonda 🪓); her tahta tek tek düşer, uzun sürer. Tombik iki kat hızlı söker.</li>
+          <li>🚪 <b>Ev kapıları:</b> Ön ve arka kapıyı sadece çiftçi E ile açıp kapatır. Sansarlar kapıyı açamaz, kıramaz; çiftçi açık bırakırsa oradan girerler. Kapının önüne tuzak kurulmaz.</li>
+          <li>⤴️ <b>Zıplama:</b> Sansarlar <b>Space</b> ile zıplar (telefonda ⤴️): çitlerin üstünden atlar, havadayken kapana ve yağa basmaz. Q ya da tık: yetenek.</li>
+          <li>🧂 <b>Çiftçi:</b> ekranın ortasındaki artıyı sansara çevirip tıklar (ya da Space). Yukarı bakıp damdaki sansarı da vurabilir: tuz tüfeği sansarı 5 saniye sersemletir, elindeki yumurtalar düşer. Sersemleyenin yanında E: kucaklar, kafese götürünce içine atar. Sansardan düşen yumurta düştüğü yerde kalır; çiftçi kendi kapanının içinden geçemez.</li>
+          <li>💨 <b>Kaçış:</b> Çiftçi seni kucaklarsa <b>Space</b>'e hızlı hızlı bas (telefonda ÇIRPIN düğmesi). Çubuk dolunca kurtulursun, çiftçi sersemler! Tombik çok kolay kurtulur.</li>
+          <li>🔒 <b>Kafes:</b> Kafes evin içinde, doğu kanadındaki odada. Kafesteki sansar içeride dolaşabilir; arkadaşı kafes kapısında 3 saniye durarak kurtarır. Kurtarılmazsa elenir (ilk seferde 40 sn, sonra 25, sonra 12). Bütün sansarlar kafeste ya da elenmişse veya süre biterse çiftçi kazanır.</li>
+          <li>🦡 <b>Sansarlar:</b> 💪 Tombik (göbek atağı), 🎒 Heybeli (2 yumurta taşır, yumurta fırlatır), 🎆 Fişekçi (art arda 2 havai fişek), 🌑 Gölge (görünmez olur), ⛏️ Kazmacı (tünel kazar), ⚡ Şimşek (sıçrar, çit atlar). Yeteneği <b>Space / Q / tık</b> ile kullanırsın.</li>
+          <li>⌨️ <b>WASD</b> yürü · <b>fare</b> etrafa bak (önce ekrana tıkla, çıkmak için ESC) · <b>E</b> eylem · <b>M</b> mikrofon · fare tekerleği kamerayı yaklaştırır. Telefonda sol tarafta yürüme topu, boş ekranı sürükleyince bakış döner, sağda düğmeler.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <!-- Bekleme odası -->
+  <section id="lobi" class="ekran gizli">
+    <div class="kart genis">
+      <h2 id="lobiBaslik">Bekleme odası</h2>
+      <div id="odaBilgi" class="kodKutu">Oda kodu: <b id="lobiKod">-----</b> <button id="kodKopyalaBtn" class="kucuk">Kopyala</button></div>
+      <ul id="lobiListe"></ul>
+      <div class="secimBaslik">🎭 Karakterini seç</div>
+      <div id="karakterler"></div>
+      <p id="karakterAcik" class="acikYazi"></p>
+      <div class="secimBaslik">⏱ Oyun süresi</div>
+      <div class="gorselSec" id="secSure">
+        <button data-v="240"><span class="buyukEm">⌛</span><small>4 dk</small></button>
+        <button data-v="360"><span class="buyukEm">⌛⌛</span><small>6 dk</small></button>
+        <button data-v="480"><span class="buyukEm">⌛⌛⌛</span><small>8 dk</small></button>
+      </div>
+      <div class="secimBaslik">🔨 Çiftçinin hazırlık süresi</div>
+      <div class="gorselSec" id="secHazirlik">
+        <button data-v="45"><span class="buyukEm">🔨</span><small>45 sn</small></button>
+        <button data-v="60"><span class="buyukEm">🔨🔨</span><small>60 sn</small></button>
+        <button data-v="90"><span class="buyukEm">🔨🔨🔨</span><small>90 sn</small></button>
+      </div>
+      <div class="secimBaslik">🥚 Sansarlar kaç yumurta kaçırınca kazanır? (6 yumurta var)</div>
+      <div class="gorselSec" id="secHedef">
+        <button data-v="4"><span class="buyukEm">🥚4</span><small>Kolay</small></button>
+        <button data-v="5"><span class="buyukEm">🥚5</span><small>Normal</small></button>
+        <button data-v="6"><span class="buyukEm">🥚6</span><small>Hepsi</small></button>
+      </div>
+      <div id="satirZorluk">
+        <div class="secimBaslik">🤖 Bot zorluğu</div>
+        <div class="gorselSec" id="secZorluk">
+          <button data-v="kolay"><span class="buyukEm">😊</span><small>Kolay</small></button>
+          <button data-v="orta"><span class="buyukEm">😐</span><small>Orta</small></button>
+          <button data-v="zor"><span class="buyukEm">😈</span><small>Zor</small></button>
+        </div>
+      </div>
+      <p id="ayarOzet" class="durum"></p>
+      <div class="satir">
+        <button id="lobiMikBtn">🎤 Mikrofon kapalı</button>
+        <button id="lobiCikBtn">🚪 Çık</button>
+      </div>
+      <button id="baslaBtn" class="ana">🥚 Soygunu başlat</button>
+      <p id="lobiDurum" class="durum"></p>
+      <p id="surumYazi" class="surum"></p>
+    </div>
+  </section>
+
+  <!-- Oyun ekranı -->
+  <div id="hud" class="gizli">
+    <div id="nisangah"></div>
+    <div id="kilitIpucu">🖱️ Fareyi kilitlemek için ekrana tıkla · fareyle etrafa bak · çıkmak için ESC</div>
+    <div id="ustSol"><ol id="oyuncuTablo"></ol></div>
+    <div id="ustOrta"><div id="fazYazi"></div><div id="yumurtaSay"></div>
+      <div id="kurtarPanel" class="gizli"><span id="kurtarYazi"></span><div class="cubuk"><div id="kurtarCubuk"></div></div></div>
+    </div>
+    <div id="ustSag">
+      <button id="tamEkranBtn" title="Tam ekran">⛶</button>
+      <button id="mikBtn" title="Mikrofon (M)">🎤</button>
+      <button id="sesBtn" title="Oyun sesi">🔊</button>
+      <button id="cikBtn" title="Oyundan çık">🚪</button>
+    </div>
+    <div id="akis"></div>
+    <div id="buyukYazi"></div>
+    <div id="rolYazi" class="gizli"></div>
+    <div id="cirpinPanel" class="gizli"><b>🤲 YAKALANDIN!</b><span class="masa">Kaçmak için <kbd>SPACE</kbd>'e hızlı hızlı bas!</span><span class="tel">ÇIRPIN düğmesine hızlı hızlı bas!</span><div class="cubuk"><div id="cirpinCubuk"></div></div></div>
+    <div id="hapisPanel" class="gizli"><span id="hapisYazi"></span></div>
+    <div id="izlePanel" class="gizli"><button id="izleOnceBtn">◀</button><span id="izleAd"></span><button id="izleSonraBtn">▶</button></div>
+    <div id="ipucu"></div>
+    <!-- Alt panel: çiftçi envanteri / sansar yeteneği -->
+    <div id="altPanel" class="gizli">
+      <div class="ciftciPanel">
+        <div id="mermi"></div>
+        <button id="tahtaBtn" class="env" title="Tahta (E)">🪵<b id="tahtaSay">10</b></button>
+        <button id="kapanBtn" class="env" title="Kapan (1)">🪤<b id="kapanSay">3</b><kbd>1</kbd></button>
+        <button id="yagBtn" class="env" title="Yağ tuzağı (2)">🛢️<b id="yagSay">3</b><kbd>2</kbd></button>
+      </div>
+      <div class="sansarPanel"><button id="yetBtn"></button></div>
+    </div>
+    <!-- Telefon kontrolleri -->
+    <div id="kontroller" class="gizli">
+      <div id="joystick" class="dokunmatik"><div id="joyTop"></div></div>
+      <div id="sagTuslar" class="dokunmatik">
+        <button id="cirpinBtn" class="gizli2">ÇIRPIN!</button>
+        <button id="ziplaBtn" class="sansarTus">⤴️</button>
+        <button id="eylemBtn">E</button>
+        <button id="anaBtn">🔫</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Oyun sonu -->
+  <section id="sonuc" class="ekran saydam gizli">
+    <div class="kart">
+      <div id="sonucBaslik" class="baslik">KAZANDINIZ!</div>
+      <p id="sonucAlt" class="alt merkez"></p>
+      <ul id="sonucIstat" class="istat"></ul>
+      <div class="satir">
+        <button id="lobiyeBtn">↩ Bekleme odası</button>
+        <button id="tekrarBtn" class="ana">🔁 Tekrar oyna</button>
+      </div>
+      <p id="sonucBekle" class="durum">Oda sahibi yeni oyunu başlatacak…</p>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="dunya.js"></script>
+  <script src="motor.js"></script>
+  <script src="sahne.js"></script>
+  <script src="ag.js"></script>
+  <script src="ses.js"></script>
+  <script src="oyun.js"></script>
+  <script>
+    // iPhone sayfayı kendi kendine büyütmesin
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+    document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    document.addEventListener('dblclick', e => e.preventDefault());
+
+  </script>
+</body>
+</html>

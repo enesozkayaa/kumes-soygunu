@@ -1,0 +1,4 @@
+// Deneme araçlarını tek seferde yükler (oyun bunu yüklemez). Kullanım: dene(() => SENARYO.golge('ad')) → sonuç window.__r içinde
+window.__h = []; addEventListener('error', e => __h.push(String((e.error && e.error.stack) || e.message))); addEventListener('unhandledrejection', e => __h.push(String((e.reason && e.reason.stack) || e.reason)));
+window.__araclar = (async () => { for (const u of ['araclar/olcum.js', 'araclar/ekran-cek.js', 'araclar/film.js']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = u + '?r=' + Date.now(); s.onload = ok; s.onerror = no; document.head.appendChild(s); }); })();
+window.dene = async fn => { window.__r = null; try { await window.__araclar; const N = await fn(); window.__r = JSON.stringify([Array.isArray(N) ? N.map(q => (Array.isArray(q) ? q.join('|') : q)) : N, window.__h]); } catch (e) { window.__r = 'hata ' + e.stack; } return 1; };

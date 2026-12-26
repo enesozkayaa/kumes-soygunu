@@ -1,26 +1,33 @@
 // =============================================================
 // Kümes Soygunu - dünya: harita, çarpışma, katlar, merdivenler, yol bulma, karakterler.
 // Hem oda sahibinin motoru (motor.js) hem de oyuncu ekranı (oyun.js) bunu kullanır.
-// Koordinat: x doğu, z güney. Kuzeyde orman ve sansar yuvası, ortada iki katlı toprak damlı ev.
+// Koordinat: x doğu, z güney. Kuzeyde orman ve sansar yuvası, ortada iki katlı düz damlı taş-ahşap konak.
 // Katlar: 0 = zemin, 1 = üst kat, 2 = dam (çatı).
+// Ev planı (iki katta da aynı, ezberlemesi kolay): ortada boydan boya hol + merdiven, solda bir büyük oda, sağda bir büyük oda.
+// Zeminde: hol, salon (ortasında iki yüzlü şömine), mutfak, kafes odası. Üstte: sofa, yatak odası, dokuma odası.
 // =============================================================
 
 const Dunya = (() => {
   const KAT_Y = [0, 3.2, 6.4];
-  const SINIR = 64;
-  const EV = { x1: -30, z1: 0, x2: 30, z2: 40 };
-  const YUVA = { x: 0, z: -50, r: 5 };           // sansar yuvası (yumurtalar buraya)
-  const HAZIRLIK_SINIRI = -43;                     // hazırlıkta sansarlar bunun kuzeyinde (taş duvarın arkasında) bekler
+  const SINIR = 52;
+  const EV = { x1: -15, z1: 0, x2: 15, z2: 20 };
+  const CUMBA = { x1: -2.7, x2: 2.7, z: -1.3 };      // üst katta ön kapının üstünden taşan pencereli köşe
+  const YUVA = { x: 0, z: -43, r: 5 };           // sansar yuvası (yumurtalar buraya)
+  const HAZIRLIK_SINIRI = -36.2;                     // hazırlıkta sansarlar bunun kuzeyinde (taş duvarın arkasında) bekler
   // Yuvanın önünde taş duvar: sansarlar alçak deliklerden geçer, çiftçi geçemez. Duvarın arkası güvenli bölge.
-  const TAS_DUVAR = { z: -42, kalin: 0.8, boy: 9, delikler: [[-19, -17], [17, 19]], delikBoy: 1.05 };   // yüksek: sansarlar hazırlıkta çiftçiyi göremez
-  // kafes evin içinde, doğu kanadındaki odada; kapısı batıda (x1 tarafı)
-  const KAFES = { x: 24, z: 20, x1: 21, z1: 17, x2: 27, z2: 23, kapiX: 19.8, kapiZ: 20, ic: { x1: 21.5, z1: 17.5, x2: 26.5, z2: 22.5 }, yerler: [[23, 18.6], [25.4, 18.6], [23, 21.4], [25.4, 21.4]] };
-  const CIFTCI_DOGUS = [0, 4];
-  const LASTIK = { x: 10, z: 46, r: 1.15, inisX: 10, inisZ: 35, sure: 1.1 };   // traktör lastiği: dama zıplatır
+  const TAS_DUVAR = { z: -35, kalin: 0.8, boy: 5.6, delikler: [[-15, -13], [13, 15]], delikBoy: 1.05 };   // yüksek: sansarlar hazırlıkta çiftçiyi göremez
+  // kafes evin içinde, güneydoğudaki odada; kapısı batıda (x1 tarafı)
+  const KAFES = { x: 12, z: 16.9, x1: 9.4, z1: 14.2, x2: 14.6, z2: 19.6, kapiX: 8.2, kapiZ: 16.9, ic: { x1: 10, z1: 14.8, x2: 14, z2: 19 }, yerler: [[10.9, 15.8], [13.1, 15.8], [10.9, 18], [13.1, 18]] };
+  const CIFTCI_DOGUS = [-0.2, 3.6];
+  // traktör lastikleri: sansar brandaya hoplar, branda yay gibi çöker ve onu dama fırlatır
+  // y: brandanın yüksekliği · cok/fir: çökme ve fırlatma süresi · derin: ne kadar çöktüğü · tepe: uçuşun en yüksek yeri · yakin: koşan sansar buradan hoplar
+  const LASTIK = { x: 9, z: 25.5, r: 1.15, inisX: 9, inisZ: 16.4, y: 0.85, cok: 0.15, fir: 0.06, derin: 0.38, tepe: 8.6, yakin: 2.0 };
+  const KULUBE = { x: -18.6, z: -2, yx: -18.3, yz: -3.62, yaw: -0.35 };      // Karabaş'ın kulübesi (kapısı bahçeye bakar) ve önünde uyuduğu yer
+  const SINSI = 0.5;                                // sinsi yürüyüş hızı (Shift): köpek duymaz
 
   // ---------- Karakterler ----------
   const KARAKTER = {
-    ciftci: { ad: 'Çiftçi', em: '👨‍🌾', hiz: 6.1, r: 0.5 },
+    ciftci: { ad: 'Çiftçi', em: '👨‍🌾', hiz: 5.8, r: 0.5 },
     tombik: { ad: 'Tombik', em: '💪', hiz: 4.6, r: 0.6, cd: 9, yet: 'Göbek Atağı', yetEm: '💥', acik: 'İri, yavaş ama güçlü. Göbek Atağı ile ileri atılır: çiftçiyi devirir, tahtaları kırar. Tahtayı çabuk söker, iki vuruşta bayılır, çiftçinin elinden kolay kurtulur.' },
     heybeli: { ad: 'Heybeli', em: '🎒', hiz: 5.1, r: 0.45, kap: 2, cd: 4, yet: 'Yumurta Fırlat', yetEm: '🥚', acik: 'Sırtındaki heybeyle aynı anda 2 yumurta taşır. Yumurta Fırlat ile bir yumurtayı ileri atar: arkadaşına ya da doğrudan yuvaya!' },
     fisekci: { ad: 'Fişekçi', em: '🎆', hiz: 5.1, r: 0.45, cd: 10, hak: 2, yet: 'Havai Fişek', yetEm: '🎆', acik: 'Art arda 2 havai fişek atar (sonra 10 sn dolar): çiftçiyi sersemletir, elindeki sansarı düşürtür, çakılı tahtaları patlatır.' },
@@ -29,16 +36,18 @@ const Dunya = (() => {
     simsek: { ad: 'Şimşek', em: '⚡', hiz: 5.9, r: 0.42, cd: 4, yet: 'Sıçra', yetEm: '⚡', acik: 'En hızlı sansar. Sıçra ile ileri fırlar, çitlerin üstünden atlar.' },
   };
   const SANSARLAR = ['tombik', 'heybeli', 'fisekci', 'golge', 'kazmaci', 'simsek'];
-  const YUMURTA_YAVAS = 0.78, YAG_YAVAS = 0.45, TASIRKEN_YAVAS = 0.8;
-  const SILAH = { menzil: 16, bekle: 0.45, sarjor: 2, dolum: 2.2, sersem: 5, genis: 0.35 };
-  const ENVANTER = { tahta: 10, kapan: 4, yag: 4 };
-  const TAHTA_KAT = 3, VURUS = 10;   // her açıklığa 3 tahta çakılır; sansar her tahtayı 10 vuruşta söker (Tombik 2 vurur)
-  const ZIPLA = { hiz: 5.4, yer: 15 };   // sansar zıplaması (~1 m)
+  const YUMURTA_YAVAS = 0.7, YAG_YAVAS = 0.45, TASIRKEN_YAVAS = 0.66;
+  const SILAH = { menzil: 16, bekle: 0.45, sarjor: 2, dolum: 2.6, sersem: 5, genis: 0.35 };
+  const ENVANTER = { tahta: 9, kapan: 4, yag: 4, ip: 3 };
+  const TAHTA_KAT = 3, VURUS = 12;   // her açıklığa 3 tahta çakılır; sansar her tahtayı 12 vuruşta söker (Tombik 2 vurur)
+  const ZIPLA = { hiz: 5.4, yer: 15, cit: 6.4 };   // sansar zıplaması (~1 m) · cit: önünde çit varken daha güçlü (~1,35 m)
+  LASTIK.v0 = Math.sqrt(2 * ZIPLA.yer * (LASTIK.tepe - LASTIK.y));                                    // brandadan çıkış hızı
+  LASTIK.uc = LASTIK.v0 / ZIPLA.yer + Math.sqrt(2 * (LASTIK.tepe - 6.4) / ZIPLA.yer);                  // brandadan dama uçuş süresi
+  const AGIR = { tombik: 1.25, ciftci: 1.5 };                                                          // ağır olan brandayı daha çok çökertir
 
   // ---------- Harita parçaları ----------
   const KUTULAR = [[], [], []];      // kat → [{x1,z1,x2,z2,tur}]
   const DAIRELER = [[], [], []];     // kat → [{x,z,r,tur}]
-  const DEKOR = [];                  // sadece görüntü (sahne.js çizer)
   function kutu(x1, z1, x2, z2, kat, tur = 'duvar', ek) {
     const k = { x1: Math.min(x1, x2), z1: Math.min(z1, z2), x2: Math.max(x1, x2), z2: Math.max(z1, z2), tur, kat, ...(ek || {}) };
     KUTULAR[kat].push(k); return k;
@@ -56,7 +65,7 @@ const Dunya = (() => {
   }
 
   // ---------- Açıklıklar (kapı, pencere, dam kapağı): çiftçi tahta çakar, sansar söker ----------
-  // tur: 'kapi' (çiftçi her zaman geçer), 'pencere' (çiftçi geçmez), 'kapak' (dam kapağı)
+  // tur: 'kapi' (sadece çiftçi açar), 'pencere' (çiftçi geçmez), 'kapak' (dam kapağı)
   const ACIKLIKLAR = [];
   function aciklik(ad, tur, kats, x1, z1, x2, z2, ic, dis) {
     ACIKLIKLAR.push({ id: ACIKLIKLAR.length, ad, tur, kats, x1, z1, x2, z2, cx: (x1 + x2) / 2, cz: (z1 + z2) / 2, ic, dis, kirR: tur === 'kapak' ? 2.4 : 1.6 });
@@ -82,7 +91,7 @@ const Dunya = (() => {
     return m;
   }
 
-  // ===== Ev (60 x 40 m, iki kat, 12 oda) =====
+  // ===== Ev (30 x 20 m, iki kat): ortada hol, solda ve sağda büyük odalar =====
   const T = 0.4, IC = 0.3;
   // pencere/kapı: hangi dış duvarda, duvar boyunca [a, b] aralığı
   function disAcik(ad, tur, kenar, a, b) {
@@ -92,127 +101,149 @@ const Dunya = (() => {
     else if (kenar === 'bati') aciklik(ad, tur, [0], EV.x1 - 0.2, a, EV.x1 + 0.2, b, [EV.x1 + 1.4, m], [EV.x1 - 1.4, m]);
     else aciklik(ad, tur, [0], EV.x2 - 0.2, a, EV.x2 + 0.2, b, [EV.x2 - 1.4, m], [EV.x2 + 1.4, m]);
   }
-  const ON = [[-24, -22], [-8, -6], [-1.5, 1.5], [6, 8], [22, 24]];
-  const ARKA = [[-22, -20], [-8, -5], [5, 7], [20, 22]];
-  const YAN = [[6, 8], [19, 21], [32, 34]];
+  const ON = [[-12.4, -10.6], [-8, -6.2], [-1.4, 1.4], [6.2, 8], [10.6, 12.4]];
+  const ARKA = [[-10.6, -8.8], [-1.4, 1.4], [5.4, 7.2]];
+  const BATI = [[4.6, 6.4], [14.2, 16]], DOGU = [[4, 5.8], [11.2, 13]];
+  const KAPILAR = { on: ON[2], arka: ARKA[1] };
+  // iç duvar geçitleri (kapısız, geniş, kemerli): [eksen, sabit, a, b, kat]
+  const G1 = [2.6, 5.8], G2 = [13.8, 17], G3 = [6, 9.2];
+  const GECIT = [['x', -4, ...G1, 0], ['x', -4, ...G2, 0], ['x', 4, ...G1, 0], ['x', 4, ...G2, 0], ['z', 10, ...G3, 0], ['x', -4, ...G1, 1], ['x', -4, ...G2, 1], ['x', 4, ...G1, 1], ['x', 4, ...G2, 1]];
   // Zemin kat dış duvarları
-  duvar(EV.x1, 0, EV.x2, 0, 0, T, ON);
-  duvar(EV.x1, EV.z2, EV.x2, EV.z2, 0, T, ARKA);
-  duvar(EV.x1, 0, EV.x1, EV.z2, 0, T, YAN);
-  duvar(EV.x2, 0, EV.x2, EV.z2, 0, T, YAN);
-  disAcik('Salon penceresi', 'pencere', 'on', -24, -22); disAcik('Sofa penceresi (sol)', 'pencere', 'on', -8, -6);
-  disAcik('Ön kapı', 'kapi', 'on', -1.5, 1.5); disAcik('Sofa penceresi (sağ)', 'pencere', 'on', 6, 8); disAcik('Misafir odası penceresi', 'pencere', 'on', 22, 24);
-  disAcik('Kiler penceresi', 'pencere', 'arka', -22, -20); disAcik('Arka kapı', 'kapi', 'arka', -8, -5);
-  disAcik('Yatak odası penceresi', 'pencere', 'arka', 5, 7); disAcik('Ambar penceresi', 'pencere', 'arka', 20, 22);
-  disAcik('Salon yan penceresi', 'pencere', 'bati', 6, 8); disAcik('Mutfak penceresi', 'pencere', 'bati', 19, 21); disAcik('Kiler yan penceresi', 'pencere', 'bati', 32, 34);
-  disAcik('Misafir yan penceresi', 'pencere', 'dogu', 6, 8); disAcik('Kafes odası penceresi', 'pencere', 'dogu', 19, 21); disAcik('Ambar yan penceresi', 'pencere', 'dogu', 32, 34);
-  // Zemin kat iç duvarları (kapı boşluklu)
-  duvar(-12, 0, -12, EV.z2, 0, IC, YAN); duvar(12, 0, 12, EV.z2, 0, IC, YAN);
-  duvar(EV.x1, 14, -12, 14, 0, IC, [[-22, -20]]); duvar(EV.x1, 26, -12, 26, 0, IC, [[-22, -20]]);
-  duvar(12, 14, EV.x2, 14, 0, IC, [[15, 17]]); duvar(12, 26, EV.x2, 26, 0, IC, [[15, 17]]);
-  duvar(-12, 20, 12, 20, 0, IC, [[-8, -6], [6, 8]]); duvar(0, 20, 0, EV.z2, 0, IC, [[29, 31]]);
-  // Üst kat
-  duvar(EV.x1, 0, EV.x2, 0, 1, T); duvar(EV.x1, EV.z2, EV.x2, EV.z2, 1, T); duvar(EV.x1, 0, EV.x1, EV.z2, 1, T); duvar(EV.x2, 0, EV.x2, EV.z2, 1, T);
-  duvar(-12, 0, -12, EV.z2, 1, IC, [[16, 18], [29, 31]]); duvar(12, 0, 12, EV.z2, 1, IC, [[16, 18], [29, 31]]);
-  duvar(EV.x1, 20, EV.x2, 20, 1, IC, [[-22, -20], [-2, 2], [20, 22]]);
-  // Dam: korkuluk (doğuda merdiven, batıda ağaç dalı için boşluk)
-  duvar(EV.x1, 0, EV.x2, 0, 2, 0.3, [], 'parapet'); duvar(EV.x1, EV.z2, EV.x2, EV.z2, 2, 0.3, [], 'parapet');
-  duvar(EV.x1, 0, EV.x1, EV.z2, 2, 0.3, [[26, 28]], 'parapet'); duvar(EV.x2, 0, EV.x2, EV.z2, 2, 0.3, [[10, 12]], 'parapet');
+  duvar(EV.x1, 0, EV.x2, 0, 0, T, ON); duvar(EV.x1, EV.z2, EV.x2, EV.z2, 0, T, ARKA);
+  duvar(EV.x1, 0, EV.x1, EV.z2, 0, T, BATI); duvar(EV.x2, 0, EV.x2, EV.z2, 0, T, DOGU);
+  disAcik('Salonun ön penceresi (sol)', 'pencere', 'on', ...ON[0]); disAcik('Salonun ön penceresi (sağ)', 'pencere', 'on', ...ON[1]);
+  disAcik('Ön kapı', 'kapi', 'on', ...ON[2]); disAcik('Mutfağın ön penceresi (sol)', 'pencere', 'on', ...ON[3]); disAcik('Mutfağın ön penceresi (sağ)', 'pencere', 'on', ...ON[4]);
+  disAcik('Salonun arka penceresi', 'pencere', 'arka', ...ARKA[0]); disAcik('Arka kapı', 'kapi', 'arka', ...ARKA[1]); disAcik('Kafes odasının arka penceresi', 'pencere', 'arka', ...ARKA[2]);
+  disAcik('Koltukların penceresi', 'pencere', 'bati', ...BATI[0]); disAcik('Şark köşesinin penceresi', 'pencere', 'bati', ...BATI[1]);
+  disAcik('Mutfağın yan penceresi', 'pencere', 'dogu', ...DOGU[0]); disAcik('Kafes odasının yan penceresi', 'pencere', 'dogu', ...DOGU[1]);
+  // İç duvarlar: iki katta da holün iki yanı; zeminde sağ taraf mutfak ve kafes odası diye ikiye ayrılır
+  [0, 1].forEach(kat => { duvar(-4, 0, -4, EV.z2, kat, IC, [G1, G2]); duvar(4, 0, 4, EV.z2, kat, IC, [G1, G2]); });
+  duvar(4, 10, EV.x2, 10, 0, IC, [G3]);
+  // Üst katın dış duvarları (önde cumba dışarı taşar)
+  duvar(EV.x1, 0, EV.x2, 0, 1, T, [[CUMBA.x1, CUMBA.x2]]); duvar(EV.x1, EV.z2, EV.x2, EV.z2, 1, T); duvar(EV.x1, 0, EV.x1, EV.z2, 1, T); duvar(EV.x2, 0, EV.x2, EV.z2, 1, T);
+  duvar(CUMBA.x1, CUMBA.z, CUMBA.x2, CUMBA.z, 1, 0.2); duvar(CUMBA.x1, CUMBA.z, CUMBA.x1, 0, 1, 0.2); duvar(CUMBA.x2, CUMBA.z, CUMBA.x2, 0, 1, 0.2);
   // Merdivenler
-  merdiven('İç merdiven', 'ic', -9, 8, -7, 15, 'z', 15, 8, 0, 1);
-  const KAPAK_M = merdiven('Dam kapağı', 'kapak', 2, 24, 4, 27, 'z', 27, 24, 1, 2);
-  merdiven('Dam merdiveni', 'dis', 30, 10, 34, 12, 'x', 34, 30, 0, 2);
-  merdiven('Ceviz ağacı', 'agac', -34, 26, -30, 28, 'x', -34, -30, 0, 2);
-  aciklik('Dam kapağı', 'kapak', [1, 2], KAPAK_M.x1, KAPAK_M.z1, KAPAK_M.x2, KAPAK_M.z2, [3, 28], [3, 23]);
+  merdiven('İç merdiven', 'ic', 1.5, 6.6, 3.6, 12.8, 'z', 6.6, 12.8, 0, 1);
+  const KAPAK_M = merdiven('Dam kapağı', 'kapak', -3.6, 9.6, -1.8, 12.8, 'z', 12.8, 9.6, 1, 2);
+  const DIS_M = merdiven('Dam merdiveni', 'dis', 15, 8, 19, 10, 'x', 19, 15, 0, 2);
+  const AGAC_M = merdiven('Ceviz ağacı', 'agac', -19, 9, -15, 11, 'x', -19, -15, 0, 2);
+  const CEVIZ = { x: -20.1, z: 12.4, r: 0.6 };
+  aciklik('Dam kapağı', 'kapak', [1, 2], KAPAK_M.x1, KAPAK_M.z1, KAPAK_M.x2, KAPAK_M.z2, [-2.7, 13.9], [-2.7, 8.5]);
   const KAPAK_ID = ACIKLIKLAR.length - 1;
   ACIKLIKLAR.forEach(a => { a.icKat = a.tur === 'kapak' ? 1 : 0; });
+  // Dam: korkuluk (doğuda merdiven, batıda ağaç dalı için boşluk)
+  duvar(EV.x1, 0, EV.x2, 0, 2, 0.3, [], 'parapet'); duvar(EV.x1, EV.z2, EV.x2, EV.z2, 2, 0.3, [], 'parapet');
+  duvar(EV.x1, 0, EV.x1, EV.z2, 2, 0.3, [[AGAC_M.z1, AGAC_M.z2]], 'parapet'); duvar(EV.x2, 0, EV.x2, EV.z2, 2, 0.3, [[DIS_M.z1, DIS_M.z2]], 'parapet');
 
-  // ===== Kafes (evin içinde, doğu kanadındaki odada) =====
+  // ===== Kafes (evin içinde, doğudaki kafes odasının köşesinde) =====
   kutu(KAFES.x1, KAFES.z1 - 0.1, KAFES.x2, KAFES.z1 + 0.1, 0, 'kafes'); kutu(KAFES.x1, KAFES.z2 - 0.1, KAFES.x2, KAFES.z2 + 0.1, 0, 'kafes');
   kutu(KAFES.x2 - 0.1, KAFES.z1, KAFES.x2 + 0.1, KAFES.z2, 0, 'kafes');
   kutu(KAFES.x1 - 0.1, KAFES.z1, KAFES.x1 + 0.1, KAFES.kapiZ - 1, 0, 'kafes'); kutu(KAFES.x1 - 0.1, KAFES.kapiZ + 1, KAFES.x1 + 0.1, KAFES.z2, 0, 'kafes');
   kutu(KAFES.x1 - 0.1, KAFES.kapiZ - 1, KAFES.x1 + 0.1, KAFES.kapiZ + 1, 0, 'kafesKapi');
 
-  // ===== Eşyalar (hepsi katı: içinden geçilmez). Alçaklar (masa, yatak...) mermiyi ve görüşü kesmez =====
+  // ===== Eşyalar (hepsi katı). Alçakların (h ≤ 1.05) üstüne sansarlar zıplayıp çıkabilir; alçaklar mermiyi ve görüşü kesmez =====
+  // yon: eşyanın önü nereye bakar ('k','g','d','b': kuzey, güney, doğu, batı) ya da açı (radyan, 0 = güney)
   const ESYALAR = [];
-  function esya(tip, x1, z1, x2, z2, kat, h) { const k = kutu(x1, z1, x2, z2, kat, h > 1.2 ? 'esyaY' : 'esya', { tip, h }); ESYALAR.push(k); }
-  function esyaD(tip, x, z, r, kat, h) { const d = daire(x, z, r, kat, h > 1.2 ? 'esyaY' : 'esya', { tip, h }); ESYALAR.push(d); }
-  // -- zemin kat --
-  // sofa (orta ön)
-  esya('masa', -3, 9, 3, 12, 0, 0.8); esya('sedir', 10.9, 10, 11.7, 17, 0, 0.55); esyaD('soba', -3, 17, 0.5, 0, 0.9); esya('sandik', -11.6, 1, -10.4, 2.6, 0, 0.7);
-  // salon
-  esya('sedir', -29.6, 1, -28.8, 5, 0, 0.55); esya('masa', -24, 6, -20, 9, 0, 0.8); esya('dolap', -15, 11.6, -12.2, 13.7, 0, 2.2); esya('sandik', -17, 0.4, -15.4, 1.4, 0, 0.7);
-  // mutfak
-  esya('tezgah', -29.6, 15, -28.7, 18, 0, 0.95); esya('firin', -16, 24.3, -12.2, 25.7, 0, 1.5); esya('masa', -19, 18, -15, 21, 0, 0.8); esya('tezgah', -29.6, 22, -28.7, 25.7, 0, 0.95);
-  // kiler
-  esya('raf', -29.6, 27, -28.8, 31, 0, 2.1); esya('raf', -29.6, 35.5, -28.8, 39.6, 0, 2.1); esyaD('cuval', -16, 37, 0.6, 0, 0.8); esyaD('cuval', -14.6, 38.2, 0.6, 0, 0.8); esyaD('varil', -25, 38.6, 0.5, 0, 1);
-  // yemek odası (arka sol orta)
-  esya('masa', -9, 26, -4, 29, 0, 0.8); esya('dolap', -11.7, 34, -10.6, 38, 0, 2.2);
-  // yatak odası (arka sağ orta)
-  esya('yatak', 8, 22, 11.7, 26, 0, 0.6); esya('dolap', 0.2, 36, 1.4, 39, 0, 2.2); esya('sandik', 9, 37.4, 11, 39.6, 0, 0.7);
-  // misafir odası
-  esya('yatak', 25, 0.4, 29.6, 4, 0, 0.6); esya('dolap', 13, 11.8, 15, 13.7, 0, 2.2); esya('masa', 17, 6, 20, 8.5, 0, 0.8);
-  // kafes odası
-  esyaD('varil', 13.3, 24.8, 0.45, 0, 1);
-  // ambar
-  esya('kasa', 25, 36, 29.6, 39.6, 0, 1.4); esyaD('cuval', 15, 38, 0.6, 0, 0.8); esyaD('cuval', 16.3, 38.8, 0.6, 0, 0.8); esya('tezgah', 12.2, 28, 13.2, 32, 0, 0.95);
-  // -- üst kat --
-  esya('yatak', -29.6, 0.4, -26, 4.5, 1, 0.6); esya('dolap', -15, 0.4, -12.2, 1.6, 1, 2.2); esya('sandik', -29.6, 15, -28.4, 18, 1, 0.7);
-  esya('masa', 2, 8, 6, 11, 1, 0.8); esya('sedir', 10.9, 2, 11.7, 8, 1, 0.55);
-  esya('yatak', 26, 15, 29.6, 19, 1, 0.6); esya('yatak', 26, 0.4, 29.6, 4.5, 1, 0.6); esya('dolap', 13, 0.4, 15, 1.6, 1, 2.2);
-  esya('dokuma', -26, 30, -22, 33, 1, 1.4); esya('sandik', -29.6, 36, -28.4, 39, 1, 0.7);
-  esya('masa', -6, 32, -2, 35, 1, 0.8); esya('dolap', -11.7, 36, -10.6, 39, 1, 2.2);
-  esyaD('cuval', 25, 36, 0.6, 1, 0.8); esyaD('cuval', 26.3, 37, 0.6, 1, 0.8); esya('raf', 29, 22, 29.7, 30, 1, 2.1);
-  // -- ev eşyaları (gerçek bir köy evinde ne varsa) --
-  // zemin: sofa
-  esya('kitaplik', -11.7, 3.2, -11, 5.6, 0, 2); esya('koltuk', 3, 2.2, 4.6, 3.8, 0, 0.9); esya('koltuk', -6, 2.2, -4.4, 3.8, 0, 0.9);
-  // salon
-  esya('kanepe', -27, 12.9, -23, 13.7, 0, 0.85); esya('koltuk', -20.5, 12, -19, 13.6, 0, 0.9); esya('tvdolap', -13, 3, -12.2, 6.5, 0, 0.9); esya('komodin', -29.6, 9.5, -28.8, 10.3, 0, 0.6);
-  // mutfak
-  esya('buzdolabi', -16, 14.3, -14.6, 15.2, 0, 1.9); esya('buzdolabi', -12.9, 22, -12.2, 23.3, 0, 1.9);
-  // kiler
-  esya('camasirMak', -18, 38.8, -17, 39.7, 0, 0.9); esya('camasirMak', -16.6, 38.8, -15.6, 39.7, 0, 0.9); esya('camasirlik', -26, 30, -23.5, 30.6, 0, 1.4);
-  // yemek odası
-  esya('bufe', -3.5, 39, -0.5, 39.7, 0, 1.3); esya('koltuk', -11.5, 21.5, -10, 23, 0, 0.9); esya('buzdolabi', -1.2, 20.4, -0.2, 21.4, 0, 1.9);
-  // yatak odası
-  esya('komodin', 10.9, 26.2, 11.7, 27, 0, 0.6); esya('komodin', 10.9, 21, 11.7, 21.8, 0, 0.6); esya('camasirlik', 5, 33, 7.5, 33.6, 0, 1.4); esya('yatak', 0.4, 28, 3.6, 31.5, 0, 0.6);
-  // misafir odası
-  esya('kanepe', 19, 13, 23, 13.7, 0, 0.85); esya('komodin', 23.8, 0.4, 24.6, 1.2, 0, 0.6); esya('tvdolap', 12.3, 3, 13, 6, 0, 0.9);
-  // kafes odası
-  esya('camasirMak', 28.8, 14.4, 29.7, 15.4, 0, 0.9); esya('dondurucu', 15, 24.6, 17.2, 25.7, 0, 0.9);
-  // ambar
-  esya('raf', 29, 27, 29.7, 31, 0, 2.1); esya('dondurucu', 22.4, 38.6, 24.6, 39.7, 0, 0.9);
-  // üst kat
-  esya('komodin', -25.8, 0.4, -25, 1.2, 1, 0.6); esya('camasirlik', -20, 10, -17.5, 10.6, 1, 1.4); esya('koltuk', -15, 12, -13.5, 13.5, 1, 0.9);
-  esya('kanepe', -5, 0.4, -1, 1.1, 1, 0.85); esya('tvdolap', 3, 19, 6, 19.7, 1, 0.9); esya('koltuk', 6.5, 12, 8, 13.5, 1, 0.9);
-  esya('komodin', 25, 0.4, 25.8, 1.2, 1, 0.6); esya('komodin', 25, 18.6, 25.8, 19.4, 1, 0.6); esya('dolap', 29, 8, 29.7, 11, 1, 2.2);
-  esya('yatak', -17, 36, -13, 39.6, 1, 0.6); esya('komodin', -18, 38.8, -17.2, 39.6, 1, 0.6);
-  esya('kanepe', 6, 39, 10, 39.7, 1, 0.85); esya('kitaplik', 11, 33, 11.7, 37, 1, 2); esya('camasirlik', 18, 33, 20.5, 33.6, 1, 1.4);
+  function esya(tip, x1, z1, x2, z2, kat, h, yon = 'g') { const k = kutu(x1, z1, x2, z2, kat, h > 1.2 ? 'esyaY' : 'esya', { tip, h, yon }); ESYALAR.push(k); }
+  function esyaD(tip, x, z, r, kat, h, yon = 0) { const d = daire(x, z, r, kat, h > 1.2 ? 'esyaY' : 'esya', { tip, h, yon }); ESYALAR.push(d); }
+  const DIREKLER = [[-9.3, 4.6, 0], [-9.3, 16.4, 0], [9.5, 3.4, 0], [-9.3, 5.6, 1], [-9.3, 15, 1], [9.5, 6.8, 1], [9.5, 14.2, 1]];      // tavanı taşıyan ahşap direkler
+  DIREKLER.forEach(([x, z, kat]) => daire(x, z, 0.17, kat, 'direk'));
+  // -- zemin, salon: ortada iki yüzlü taş şömine; önünde oturma takımı, arkasında yemek masası, köşede şark köşesi --
+  esya('somine', -10.6, 9.2, -8, 10.8, 0, 3.1, 'k');
+  esya('kanepe', -10.7, 5.1, -7.9, 6.1, 0, 0.85, 'g'); esya('sehpa', -10, 7.2, -8.6, 7.95, 0, 0.42); esya('koltuk', -12.8, 6.8, -11.7, 7.9, 0, 0.9, 'd'); esya('koltuk', -6.9, 6.8, -5.8, 7.9, 0, 0.9, 'b');
+  esya('tvdolap', -14.75, 8.2, -14.2, 10, 0, 0.75, 'd'); esya('kitaplik', -10.35, 0.25, -8.25, 0.7, 0, 2.1, 'g'); esya('saat', -14.65, 0.25, -14.05, 0.7, 0, 2.2, 'g'); esyaD('saksi', -13.3, 0.75, 0.32, 0, 1.5);
+  esya('sandik', -6, 0.3, -4.5, 0.95, 0, 0.55, 'g'); esya('gramofon', -4.85, 7, -4.2, 8.2, 0, 0.8, 'b'); esya('bufe', -4.85, 10.3, -4.2, 12.5, 0, 2, 'b'); esyaD('odunSepet', -7.45, 10.35, 0.32, 0, 0.5);
+  esya('masa', -10.9, 12.9, -7.7, 14.2, 0, 0.77, 'k'); [[-10.1, 12.6, 0], [-8.5, 12.6, 0], [-10.1, 14.5, Math.PI], [-8.5, 14.5, Math.PI], [-11.3, 13.55, Math.PI / 2], [-7.3, 13.55, -Math.PI / 2]].forEach(([x, z, a]) => esyaD('sandalye', x, z, 0.23, 0, 0.46, a));
+  esya('sedir', -14.75, 18.95, -11.3, 19.75, 0, 0.45, 'k'); esya('sedir', -14.75, 16.7, -13.95, 18.9, 0, 0.45, 'd'); esyaD('sini', -12.5, 17.5, 0.55, 0, 0.34); esya('sandik', -14.7, 11.4, -14.1, 12.9, 0, 0.55, 'd');
+  esya('dikis', -8.2, 19.1, -6.9, 19.75, 0, 0.8, 'k'); esyaD('saksi', -4.8, 19.15, 0.34, 0, 1.5);
+  esya('piyano', -14.75, 2.25, -14.15, 3.85, 0, 1.2, 'd'); esyaD('tabure', -13.75, 3.05, 0.2, 0, 0.5); esyaD('lambader', -11.15, 5.2, 0.2, 0, 1.65); esyaD('tavla', -6.75, 3.15, 0.42, 0, 0.72); esyaD('sandalye', -6.75, 2.45, 0.23, 0, 0.46, 0); esyaD('sandalye', -6.75, 3.85, 0.23, 0, 0.46, Math.PI);
+  esya('vitrin', -4.85, 17.35, -4.2, 18.65, 0, 1.9, 'b'); esyaD('mangal', -7.35, 17.25, 0.4, 0, 0.5);
+  // -- zemin, hol --
+  esya('vestiyer', 1.9, 0.25, 3.6, 0.7, 0, 1.9, 'g'); esya('ayakkabilik', -3.6, 0.25, -2, 0.62, 0, 0.5, 'g'); esya('konsol', -3.8, 7.2, -3.35, 8.8, 0, 0.8, 'd'); esya('bisiklet', -3.8, 9.8, -3.3, 11.6, 0, 1.05, 'd');
+  esya('odunluk', -3.8, 17.6, -3.1, 19.5, 0, 1, 'd'); esya('camasirMak', 3, 17.5, 3.8, 18.4, 0, 0.88, 'b'); esyaD('sepetC', 3.35, 19.1, 0.33, 0, 0.55);
+  esyaD('yuvarlak', -0.2, 15.4, 0.62, 0, 0.76); esya('bank', -3.8, 0.95, -3.35, 2.25, 0, 0.46, 'd'); esyaD('gugum', -2.45, 19.35, 0.21, 0, 0.62); esyaD('gugum', -1.95, 19.5, 0.18, 0, 0.5);
+  // -- zemin, mutfak --
+  esya('tezgah', 9.5, 9.05, 10.45, 9.8, 0, 0.92, 'k'); esya('firin', 10.45, 9.05, 11.35, 9.8, 0, 0.92, 'k'); esya('tezgah', 11.35, 9.05, 14, 9.8, 0, 0.92, 'k'); esya('tezgah', 14, 6.5, 14.8, 9.8, 0, 0.92, 'b');
+  esya('buzdolabi', 13.95, 1.7, 14.8, 2.6, 0, 1.85, 'b'); esya('ada', 10.1, 5.1, 12.7, 6.2, 0, 0.92, 'k'); esyaD('tabure', 10.7, 4.7, 0.2, 0, 0.62); esyaD('tabure', 12, 4.7, 0.2, 0, 0.62); esya('kuzine', 8.5, 0.3, 10.1, 1.1, 0, 0.88, 'g');
+  esya('raf', 4.2, 0.3, 4.75, 2.3, 0, 2.1, 'd'); esyaD('cuval', 5.4, 0.75, 0.38, 0, 0.7); esyaD('cuval', 5.35, 1.6, 0.34, 0, 0.62); esya('teldolap', 4.2, 6.2, 4.75, 7.4, 0, 1.7, 'd'); esyaD('varil', 4.65, 8.05, 0.38, 0, 0.92); esyaD('kup', 4.7, 9.1, 0.4, 0, 0.95);
+  esyaD('kup', 13.35, 0.72, 0.38, 0, 0.95); esyaD('kup', 14.25, 0.75, 0.4, 0, 1.05);
+  esya('masaM', 6.5, 5.35, 8.3, 6.25, 0, 0.76, 'k'); esya('sira', 6.6, 4.85, 8.2, 5.15, 0, 0.45, 'g'); esya('sira', 6.6, 6.45, 8.2, 6.75, 0, 0.45, 'g');
+  // -- zemin, kafes odası --
+  esya('tezgahM', 4.2, 10.4, 5.05, 13.2, 0, 0.92, 'd'); esya('balya', 10.2, 10.25, 12.6, 11.45, 0, 0.9); esya('raf', 4.2, 17.4, 4.75, 19.3, 0, 2.1, 'd'); esyaD('varil', 8, 19.25, 0.4, 0, 0.95); esyaD('cuval', 8.8, 13.75, 0.36, 0, 0.7); esya('elArabasi', 6.0, 12.35, 7.4, 13.05, 0, 0.62, 'g');
+  // -- üst kat, sofa (orta) --
+  esya('sedir', -2.5, -1.2, 2.5, -0.65, 1, 0.45, 'g'); esyaD('yuvarlak', -2.95, 1.15, 0.5, 1, 0.72); esya('koltuk', 2.45, 0.5, 3.55, 1.6, 1, 0.9, 'g'); esya('kitaplik', -3.8, 6.2, -3.35, 8.6, 1, 2.1, 'd');
+  esya('sifonyer', -3.7, 19.2, -2.1, 19.75, 1, 0.95, 'k'); esya('sandik', 1.8, 19.1, 3.5, 19.75, 1, 0.55, 'k'); esyaD('saksi', 0, 19.2, 0.34, 1, 1.5);
+  esya('kanepe', -1.35, 14.35, 1.35, 15.3, 1, 0.85, 'g'); esya('sehpa', -0.7, 16.1, 0.7, 16.8, 1, 0.42); esyaD('puf', -1.25, 16.45, 0.23, 1, 0.42); esyaD('puf', 1.25, 16.45, 0.23, 1, 0.42);
+  // -- üst kat, yatak odası (sol): kuzeyde büyük yatak, ortada soba, güneyde çocuk köşesi --
+  esya('yatak', -14.75, 3.9, -12.35, 6, 1, 0.58, 'd'); esya('komodin', -14.75, 3.1, -14.2, 3.7, 1, 0.58, 'd'); esya('komodin', -14.75, 6.2, -14.2, 6.8, 1, 0.58, 'd'); esya('dolap', -14.75, 0.25, -12.5, 0.9, 1, 2.2, 'g');
+  esya('tuvalet', -10.1, 0.25, -8.7, 0.8, 1, 0.78, 'g'); esyaD('puf', -9.4, 1.4, 0.23, 1, 0.42); esya('besik', -11.3, 3, -10.3, 4.2, 1, 0.8, 'g'); esya('paravan', -12.6, 7.9, -10.4, 8.1, 1, 1.7, 'g');
+  esyaD('soba', -9.3, 10.2, 0.42, 1, 1.25); esya('koltuk', -12.3, 9.7, -11.2, 10.8, 1, 0.9, 'd'); esya('koltuk', -7.4, 9.7, -6.3, 10.8, 1, 0.9, 'b'); esya('dolap', -4.85, 8.6, -4.2, 11.2, 1, 2.1, 'b');
+  esya('yatakT', -14.75, 12.4, -12.75, 13.4, 1, 0.5, 'd'); esya('yatakT', -14.75, 17.6, -12.75, 18.6, 1, 0.5, 'd'); esya('oyuncakS', -14.7, 14.8, -14.1, 16, 1, 0.5, 'd'); esya('calisma', -10.7, 19.1, -9, 19.75, 1, 0.76, 'k'); esyaD('sandalye', -9.85, 18.75, 0.23, 1, 0.46, 0);
+  esyaD('sallananAt', -7.3, 17.6, 0.42, 1, 0.75, 0.7); esya('sandik', -6, 19.1, -4.5, 19.75, 1, 0.55, 'k');
+  esya('elbiseAski', -7.5, 2.4, -5.9, 2.9, 1, 1.7, 'g'); esyaD('cadir', -7.2, 14.4, 0.78, 1, 1.65); esya('bavul', -7.9, 0.25, -7.1, 0.8, 1, 0.62, 'g');
+  // -- üst kat, dokuma ve sandık odası (sağ) --
+  esya('dokuma', 11, 2.6, 13.8, 5, 1, 1.7, 'b'); esyaD('yunSepet', 10.55, 3.9, 0.34, 1, 0.5); esyaD('yunSepet', 10, 5.4, 0.3, 1, 0.45); esya('cikrik', 7.6, 0.8, 8.7, 1.5, 1, 1, 'g'); esya('raf', 4.2, 0.25, 6.1, 0.75, 1, 2.1, 'g');
+  esya('dolap', 12.5, 0.25, 14.75, 0.95, 1, 2.1, 'g'); esya('yukluk', 14, 7.2, 14.8, 9.8, 1, 1.7, 'b'); esya('masaT', 7, 9.2, 9.3, 10.4, 1, 0.78, 'k'); esyaD('sandalye', 8.1, 8.9, 0.23, 1, 0.46, 0); esya('raf', 4.2, 7.6, 4.75, 9.8, 1, 2.1, 'd');
+  esyaD('cuval', 14.25, 12, 0.42, 1, 0.75); esyaD('cuval', 13.4, 12.4, 0.4, 1, 0.75); esyaD('cuval', 14.25, 12.9, 0.4, 1, 0.7); esya('kasa', 12.8, 18, 14.7, 19.7, 1, 1, 'k'); esya('kasa', 11.1, 18.8, 12.6, 19.7, 1, 0.62, 'k');
+  esya('elmaKasa', 7, 18.9, 8.6, 19.7, 1, 0.5, 'k'); esya('sandik', 4.25, 18.1, 4.9, 19.6, 1, 0.6, 'd'); esya('sandik', 14.1, 14.6, 14.75, 16.2, 1, 0.6, 'b');
+  esya('kumasRaf', 6.3, 12.6, 8.2, 13.4, 1, 1.2, 'k'); esyaD('manken', 10.35, 10.6, 0.24, 1, 1.55); esya('rulo', 10.3, 16.4, 12.3, 17.1, 1, 0.5, 'k');
+  // -- dam --
+  daire(-9.3, 10, 0.85, 2, 'baca', { h: 1.9 }); daire(9.3, 1.5, 0.45, 2, 'baca', { h: 1.7 }); esya('gunesIsi', 6.2, 3.2, 8.8, 5, 2, 1.5, 'g'); esya('kasa', -13.6, 2, -12.4, 2.9, 2, 0.6, 'g'); daire(4.4, 14.4, 0.12, 2, 'direk'); daire(12.4, 14.4, 0.12, 2, 'direk');
 
   // ===== Bahçe =====
-  kutu(-52, 44, -40, 54, 0, 'ahir');                 // ahır
-  kutu(40, 46, 43, 51, 0, 'traktor');                // traktör
-  kutu(22, 52, 25, 54, 0, 'odun');                   // odun yığını
-  daire(-22, 52, 1.2, 0, 'kuyu');
-  [[-30, -6, 1.6], [30, -6, 1.6], [-6, -30, 1.4], [7, -32, 1.3], [-46, 20, 1.3], [46, -14, 1.4], [-48, 58, 1.5], [44, 24, 1.4]].forEach(([x, z, r]) => daire(x, z, r, 0, 'saman'));
-  [[-24, -50], [24, -50], [-52, -32], [52, -32], [54, 16], [-54, 8], [52, 58], [40, 60], [-30, 60], [-56, 58], [-8, 60], [14, 58], [-44, -52], [44, -52]].forEach(([x, z]) => daire(x, z, 0.9, 0, 'agac'));
-  daire(-34.7, 29.4, 0.6, 0, 'ceviz');              // ceviz ağacının gövdesi (dalı dama uzanır)
-  daire(-3.1, -3.1, 0.25, 0, 'direk');              // sokak feneri
+  daire(-2.6, -1.75, 0.16, 0, 'direk'); daire(2.6, -1.75, 0.16, 0, 'direk');      // cumbayı taşıyan ön direkler
+  kutu(-41, 27, -30, 36, 0, 'ahir');                 // ahır
+  kutu(23.4, 24, 26, 28.6, 0, 'traktor');            // traktör
+  kutu(-14.4, 21.9, -11.4, 23.1, 0, 'odun', { h: 1.05 });   // odun yığını
+  kutu(KULUBE.x - 0.85, KULUBE.z - 0.9, KULUBE.x + 0.85, KULUBE.z + 0.9, 0, 'kulube', { h: 1.02 });         // Karabaş'ın kulübesi
+  daire(-9, 30, 1.15, 0, 'kuyu');
+  kutu(8.4, -9.4, 11.8, -7.6, 0, 'kagni', { h: 0.95 });       // öküz arabası (kağnı): üstüne zıplanır
+  kutu(3.4, -1.05, 5.4, -0.45, 0, 'bank', { h: 0.46 });       // ön duvarın dibindeki tahta sıra
+  // saman balyaları: üstüne zıplanır, arkasına saklanılır
+  [[-19.5, -8, 1.5], [19.5, -7, 1.5], [-6, -25, 1.4], [7, -27, 1.4], [-30, 14, 1.4], [35, -12, 1.4], [-38, 46, 1.4], [33, 17, 1.4], [19, 21.5, 1.4]].forEach(([x, z, r]) => daire(x, z, r * 0.8, 0, 'saman', { h: 0.95 }));
+  [[-19, -42], [20, -43], [-42, -26], [42, -25], [42, 12], [-43, 6], [40, 45], [27, 47], [-22, 46], [-47, 47], [-4, 47], [13, 45], [-36, -45], [36, -45], [38, -2], [-27, 24]].forEach(([x, z]) => daire(x, z, 0.55, 0, 'agac'));
+  daire(CEVIZ.x, CEVIZ.z, CEVIZ.r, 0, 'ceviz');              // ceviz ağacının gövdesi (dalı dama uzanır)
+  daire(-5.2, -4.6, 0.2, 0, 'direk');               // bahçe feneri
+  [[-34, 2], [-34, 4.4], [-34, 6.8], [-34, 9.2]].forEach(([x, z]) => kutu(x - 0.35, z - 0.35, x + 0.35, z + 0.35, 0, 'kovan', { h: 0.95 }));      // arı kovanları
+  const BOSTAN = { x1: 21, z1: 1, x2: 29, z2: 12 };           // sebze bahçesi (görüntü): domates, kabak, ayçiçeği
   kutu(YUVA.x - 2.5, YUVA.z - 5.05, YUVA.x + 2.5, YUVA.z - 2.15, 0, 'kutuk');   // yuvanın kovuk kütüğü
-  duvar(-56, -10, -20, -10, 0, 0.3, [], 'cit'); duvar(20, -10, 56, -10, 0, 0.3, [], 'cit');
-  duvar(-38, 0, -38, 14, 0, 0.3, [], 'cit'); duvar(40, -6, 40, 8, 0, 0.3, [], 'cit');
+  duvar(-48, -10, -14, -10, 0, 0.3, [], 'cit'); duvar(14, -10, 48, -10, 0, 0.3, [], 'cit');
+  duvar(-26, 0, -26, 12, 0, 0.3, [], 'cit'); duvar(31, -3, 31, 12, 0, 0.3, [], 'cit');
   // taş duvar ve delikleri (delik: sadece çiftçiyi durdurur)
   duvar(-SINIR, TAS_DUVAR.z, SINIR, TAS_DUVAR.z, 0, TAS_DUVAR.kalin, TAS_DUVAR.delikler, 'tas');
   TAS_DUVAR.delikler.forEach(([a, b]) => kutu(a, TAS_DUVAR.z - TAS_DUVAR.kalin / 2, b, TAS_DUVAR.z + TAS_DUVAR.kalin / 2, 0, 'delik'));
-  const MISIR = [{ x1: -38, z1: -38, x2: -12, z2: -18 }, { x1: 12, z1: -38, x2: 38, z2: -18 }];
+  const MISIR = [{ x1: -34, z1: -31, x2: -12, z2: -15 }, { x1: 12, z1: -31, x2: 34, z2: -15 }];
   // dünyanın kenarı
   kutu(-SINIR - 2, -SINIR - 2, SINIR + 2, -SINIR, 0, 'sinir'); kutu(-SINIR - 2, SINIR, SINIR + 2, SINIR + 2, 0, 'sinir');
   kutu(-SINIR - 2, -SINIR, -SINIR, SINIR, 0, 'sinir'); kutu(SINIR, -SINIR, SINIR + 2, SINIR, 0, 'sinir');
 
-  // ---------- Yumurta sepeti yerleri (45 yer, her maçta 6'sı rastgele) ----------
+  // ---------- Yumurta sepeti yerleri (her maçta 6'sı rastgele) ----------
   // köşelerde, eşyaların yanında/arkasında: yumurta ortada durmaz, aranır
-  const SEPET_YERLERI = [[-10.4,3.1,0],[5.2,3,0],[10.2,17.6,0],[-2.2,17.8,0],[-28.2,13.3,0],[-18.4,13.3,0],[-13.5,2.5,0],[-29.2,11,0],[-15.8,2.1,0],[-17,15,0],[-13.4,23.7,0],[-27.5,39.2,0],[-14.5,39.2,0],[-24.8,31.3,0],[-13,27,0],[-11.2,24,0],[-0.8,38.4,0],[-11.2,39.2,0],[11.2,28,0],[0.9,32.3,0],[7.9,34.3,0],[11.4,36.8,0],[18.2,13.3,0],[24.2,2,0],[13.6,2.4,0],[29.2,4.8,0],[28.4,16.2,0],[13.2,15.2,0],[17.8,25.4,0],[28.6,32.2,0],[12.7,33,0],[17.3,39.3,0],
-    [-24.5,0.9,1],[-16.2,10.3,1],[-15.6,13.9,1],[-0.4,1.6,1],[6.5,19.2,1],[8.6,13,1],[25.4,2,1],[24.4,19.2,1],[29.2,12,1],[-17.6,37.5,1],[10.6,39.2,1],[11.3,32.3,1],[21,33.3,1]];
+  const SEPET_YERLERI = [
+    [-14.2, 1.6, 0], [-7.4, 1.1, 0], [-13.7, 7.5, 0], [-13.4, 10.7, 0], [-5.4, 9.1, 0], [-5.4, 12.9, 0], [-12.9, 14.6, 0], [-5.9, 18.7, 0], [-11, 17.6, 0], [-9.3, 11.6, 0],
+    [2.6, 1.4, 0], [-2.8, 1.3, 0], [-2.7, 12.4, 0], [2.4, 13.5, 0], [2.3, 19.1, 0],
+    [6.1, 1.2, 0], [13.3, 3.2, 0], [8.8, 8.9, 0], [13.3, 8.3, 0], [5.6, 7.9, 0], [11.5, 7.2, 0],
+    [5.8, 11, 0], [13.6, 11, 0], [5.6, 18.9, 0], [8.6, 12.6, 0],
+    [-2.9, 2.3, 1], [2.9, 5.6, 1], [-1.2, 18.9, 1],
+    [-13.6, 7.6, 1], [-12.6, 1.4, 1], [-5.8, 1, 1], [-11.5, 8.8, 1], [-5.5, 12, 1], [-13.4, 14.4, 1], [-11.6, 18.9, 1], [-7.6, 19.1, 1],
+    [9.4, 1.4, 1], [14.1, 6.2, 1], [13.2, 8.6, 1], [5.6, 11, 1], [12.6, 13.6, 1], [12, 17.8, 1], [9.6, 19.1, 1], [5.7, 18.9, 1]];
+
+  // ---------- Evin görüntü ölçüleri (ev.js çizer, araclar/isik-pisir.js ışığını hesaplar) ----------
+  // zemin pencereleri (alt kanat kalkık), kapı boyu, üst kat pencerelerinin boyu ve yerleri
+  const OLCU = { pen: { y1: 0.45, orta: 1.32, y2: 2.12 }, kapi: 2.42, up: { y1: 4.02, y2: 5.62 }, kemer: { bas: 1.72, tepe: 2.50 },
+    ust: { on: [[-12.35, -10.65], [-7.95, -6.25], [6.25, 7.95], [10.65, 12.35]], arka: [[-10.7, -9], [-6.2, -4.7], [-1.3, 1.3], [6.4, 8], [11, 12.6]], dogu: [[3, 4.6], [14.6, 16.2]], bati: [[1.2, 2.6], [7.1, 8.6], [14.7, 16.1]] } };
+  // lambalar: [x, y, z, güç, kat, tür]  tür: 'gaz' asılı gaz lambası, 'emaye' sarkıt, 'avize' tekerlek avize, 'ates' ocak/soba ateşi, 'dis' dışarıdaki fener
+  const LAMBALAR = [
+    [-0.6, 2.18, 2.8, 1.05, 0, 'gaz'], [-1.4, 2.18, 9.2, 0.95, 0, 'gaz'], [0, 2.18, 16.0, 1.05, 0, 'gaz'],
+    [-9.3, 1.98, 13.55, 1.5, 0, 'avize'], [-11.9, 2.15, 4.9, 0.9, 0, 'gaz'], [-6.3, 2.15, 6.2, 0.8, 0, 'gaz'], [-12.6, 2.15, 17.5, 0.95, 0, 'gaz'], [-9.3, 0.55, 9.05, 1.15, 0, 'ates'], [-9.3, 0.55, 10.95, 1.15, 0, 'ates'],
+    [10.75, 1.92, 5.65, 0.8, 0, 'emaye'], [12.1, 1.92, 5.65, 0.8, 0, 'emaye'], [6.4, 2.15, 4.2, 0.95, 0, 'gaz'], [12.6, 2.2, 8.6, 0.55, 0, 'emaye'],
+    [6.8, 2.12, 12.4, 0.9, 0, 'gaz'], [7.0, 2.12, 17.2, 0.85, 0, 'gaz'], [12.4, 2.5, 13.0, 0.8, 0, 'gaz'],
+    [0, 5.28, 3.4, 1.15, 1, 'gaz'], [0.1, 5.28, 15.6, 1.05, 1, 'gaz'],
+    [-11.8, 5.28, 4.9, 1.0, 1, 'gaz'], [-9.3, 5.28, 12.4, 0.95, 1, 'gaz'], [-11.6, 5.28, 16.6, 0.9, 1, 'gaz'], [-9.3, 3.75, 9.75, 0.45, 1, 'ates'],
+    [9.5, 5.28, 3.4, 1.05, 1, 'gaz'], [8.15, 5.12, 9.8, 1.1, 1, 'avize'], [10.2, 5.28, 16.8, 0.95, 1, 'gaz'],
+    [1.75, 2.18, -0.52, 1.1, 0, 'dis'], [-1.75, 2.18, 20.6, 0.9, 0, 'dis'], [-5.2, 2.55, -4.6, 1.6, 0, 'dis'],
+    // bahce.js çizer: taş duvardaki geçitlerin iki yüzünde ('duvar') ve yuvadaki meşenin kovuğunda ('mese')
+    [-14, 2.72, -34.02, 1.7, 0, 'dis', 'duvar'], [14, 2.72, -34.02, 1.7, 0, 'dis', 'duvar'], [-14, 2.55, -35.98, 1.4, 0, 'dis', 'duvar'], [14, 2.55, -35.98, 1.4, 0, 'dis', 'duvar'], [0.1, 1.12, -45.7, 1.7, 0, 'dis', 'mese']];
 
   // ---------- Yardımcılar ----------
   const evIcinde = (x, z) => x > EV.x1 && x < EV.x2 && z > EV.z1 && z < EV.z2;
@@ -230,12 +261,54 @@ const Dunya = (() => {
     return null;
   }
   function yukseklik(x, z, kat) {
-    const md = merdivenTespit(x, z, kat);
-    if (md) return KAT_Y[md.m.katAlt] + (KAT_Y[md.m.katUst] - KAT_Y[md.m.katAlt]) * md.t;
-    return KAT_Y[kat] || 0;
+    const md = merdivenTespit(x, z, kat), y = md ? KAT_Y[md.m.katAlt] + (KAT_Y[md.m.katUst] - KAT_Y[md.m.katAlt]) * md.t : KAT_Y[kat] || 0;
+    return kat === 0 || md && md.m.katAlt === 0 ? Math.max(y, tumsek(x, z)) : y;
   }
+
+  // ---------- Katı haritası: çizilen her eşyanın gerçek biçimi (kati-veri.js; araclar/kati-pisir.js oyunun kendi modellerinden çıkarır) ----------
+  // Evde 5 cm'lik, bahçede 10 cm'lik kareler. Kare = tepe (cm; 127: gövdeden yüksek) | altındaki boşluk (5 cm'lik adım) << 7
+  // Üstünden yürünen tümsekler engel değil, zeminin kendisidir: yuvanın samanı, ceviz ağacının kökü (xs: rampa buradan sonra başlar)
+  const TUMSEKLER = [{ ad: 'yuva', x1: YUVA.x - 2.3, z1: YUVA.z - 2.3, x2: YUVA.x + 2.3, z2: YUVA.z + 2.3, r: 2.15 }, { ad: 'kok', x1: -20.4, z1: 9.1, x2: -18.6, z2: 11.75, xs: -19.05 }];
+  const KATLI = [[], [], []];
+  (function haritaKur() {
+    let L = typeof KatiVeri !== 'undefined' ? KatiVeri : null; if (!L && typeof require === 'function') try { L = require('./kati-veri.js'); } catch (e) { }
+    if (L) for (const b of L) { const m = atob(b.v), V = new Uint16Array(b.nx * b.nz); let k = 0, i = 0; while (i < m.length) { let n = 0, s = 0, c; do { c = m.charCodeAt(i++); n |= (c & 127) << s; s += 7; } while (c & 128); const v = m.charCodeAt(i) | m.charCodeAt(i + 1) << 8; i += 2; V.fill(v, k, k += n); } KATLI[b.kat].push({ ...b, V }); }
+    else [[-15.4, -1.6, 616, 440, 0.05, 0], [-15.4, -1.6, 616, 440, 0.05, 1], [-15.4, -1.6, 616, 440, 0.05, 2], [-52, -52, 1040, 1040, 0.1, 0]].forEach(([x, z, nx, nz, h, kat]) => {      // harita yoksa planın kutularından
+      const V = new Uint16Array(nx * nz), t = q => (q > 1.24 ? 127 : Math.round(q * 100)), don = (x1, z1, x2, z2, f) => { for (let j = Math.max(0, Math.floor((z1 - z) / h)); j <= Math.min(nz - 1, Math.floor((z2 - z) / h)); j++) for (let i = Math.max(0, Math.floor((x1 - x) / h)); i <= Math.min(nx - 1, Math.floor((x2 - x) / h)); i++) f(j * nx + i, x + (i + 0.5) * h, z + (j + 0.5) * h); };
+      for (const k of KUTULAR[kat]) if (k.h) don(k.x1, k.z1, k.x2 - 0.001, k.z2 - 0.001, i => { V[i] = Math.max(V[i], t(k.h)); }); for (const d of DAIRELER[kat]) if (d.h) don(d.x - d.r, d.z - d.r, d.x + d.r, d.z + d.r, (i, a, b) => { if (Math.hypot(a - d.x, b - d.z) < d.r) V[i] = Math.max(V[i], t(d.h)); });
+      if (nx === 616 && !kat) ACIKLIKLAR.forEach(a => { if (a.tur === 'pencere') don(a.x1, a.z1, a.x2, a.z2, i => { V[i] = 45; }); }); KATLI[kat].push({ x, z, nx, nz, h, kat, V });
+    });
+    for (const q of TUMSEKLER) { const B = KATLI[0].find(b => b.h > 0.06), i1 = Math.floor((q.x1 - B.x) / B.h), j1 = Math.floor((q.z1 - B.z) / B.h); q.h = B.h; q.x0 = B.x + i1 * B.h; q.z0 = B.z + j1 * B.h; q.n = Math.round((q.x2 - q.x1) / B.h); q.m = Math.round((q.z2 - q.z1) / B.h); q.H = new Float32Array(q.n * q.m); for (let j = 0; j < q.m; j++) for (let i = 0; i < q.n; i++) { const k = (j + j1) * B.nx + i + i1; if (q.r && Math.hypot(B.x + (i + i1 + 0.5) * B.h - (q.x1 + q.x2) / 2, B.z + (j + j1 + 0.5) * B.h - (q.z1 + q.z2) / 2) > q.r) continue; q.H[j * q.n + i] = (B.V[k] & 127) / 100; B.V[k] = 0; } }
+  })();
+  function tumsek(x, z) {
+    for (const q of TUMSEKLER) { if (x < q.x1 || x > q.x2 || z < q.z1 || z > q.z2) continue; const a = Math.max(0, Math.min(q.n - 1.001, ((q.xs !== undefined && x > q.xs ? q.xs : x) - q.x0) / q.h - 0.5)), b = Math.max(0, Math.min(q.m - 1.001, (z - q.z0) / q.h - 0.5)), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * q.n + i; return (q.H[k] * (1 - u) + q.H[k + 1] * u) * (1 - v) + (q.H[k + q.n] * (1 - u) + q.H[k + q.n + 1] * u) * v; } return 0;
+  }
+  // Gövdenin boyu ve yürürken çıkabildiği basamak
+  const GOVDE = { sansar: 0.50, ciftci: 1.78, kopek: 0.7 }, BASAMAK = { sansar: 0.30, ciftci: 0.25, kopek: 0.25 }, HAVA_PAY = 0.14, boyu = (rol, r) => (rol === 'sansar' ? 0.50 * Math.max(0.9, r / 0.45) : GOVDE[rol] || 0.5);
+  // Dairenin (x, z, r) en çok gömüldüğü kare → kaç metre (yönü: hx, hz). ust: bundan (cm) yüksek olan durdurur · alt: boşluğu bundan (5 cm'lik adım) büyük olanın altından geçilir
+  let hx = 0, hz = 0;
+  function gomulen(kat, x, z, r, ust, alt) {
+    let en = 0; const r2 = r * r;
+    for (const B of KATLI[kat]) {
+      const h = B.h, V = B.V, nx = B.nx, i1 = Math.max(0, Math.floor((x - r - B.x) / h)), i2 = Math.min(nx - 1, Math.floor((x + r - B.x) / h)), j1 = Math.max(0, Math.floor((z - r - B.z) / h)), j2 = Math.min(B.nz - 1, Math.floor((z + r - B.z) / h));
+      for (let j = j1; j <= j2; j++) { const z1 = B.z + j * h, dz = z < z1 ? z - z1 : z > z1 + h ? z - z1 - h : 0; if (dz * dz >= r2) continue;
+        for (let i = i1, k = j * nx + i1; i <= i2; i++, k++) { const v = V[k]; if (!v) continue; const t = v & 127; if (t !== 127 && t <= ust) continue; const a = v >> 7; if (a && a >= alt) continue; const x1 = B.x + i * h, dx = x < x1 ? x - x1 : x > x1 + h ? x - x1 - h : 0, d2 = dx * dx + dz * dz; if (d2 >= r2) continue; const q = r - Math.sqrt(d2); if (q > en) { en = q; hx = dx; hz = dz; } } }
+    } return en;
+  }
+  const kareEngel = (kat, x, z, ust, alt) => { for (const B of KATLI[kat]) { const i = Math.floor((x - B.x) / B.h), j = Math.floor((z - B.z) / B.h); if (i < 0 || j < 0 || i >= B.nx || j >= B.nz) continue; const v = B.V[j * B.nx + i], t = v & 127, a = v >> 7; if (v && (t === 127 || t > ust) && !(a && a >= alt)) return true; } return false; };
+  // Bir eşyanın tam ortasındaysa en yakın boşluk hangi yönde?
+  function kacis(kat, x, z, ust, alt) { for (let q = 0.05; q < 1.6; q += 0.05) for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); if (!kareEngel(kat, x + c * q, z + s * q, ust, alt)) { hx = c; hz = s; return q; } } hx = 1; hz = 0; return 0.1; }
+  // (x, z) çevresindeki en yüksek tepe (cm), 'enc'i aşmayanlardan
+  function tepe(kat, x, z, R, enc) {
+    let en = 0; const R2 = R * R;
+    for (const B of KATLI[kat]) { const h = B.h, i1 = Math.max(0, Math.floor((x - R - B.x) / h)), i2 = Math.min(B.nx - 1, Math.floor((x + R - B.x) / h)), j1 = Math.max(0, Math.floor((z - R - B.z) / h)), j2 = Math.min(B.nz - 1, Math.floor((z + R - B.z) / h)); for (let j = j1; j <= j2; j++) for (let i = i1; i <= i2; i++) { const t = B.V[j * B.nx + i] & 127; if (t <= en || t > enc || t === 127) continue; const x1 = B.x + i * h, z1 = B.z + j * h, dx = x < x1 ? x1 - x : x > x1 + h ? x - x1 - h : 0, dz = z < z1 ? z1 - z : z > z1 + h ? z - z1 - h : 0; if (dx * dx + dz * dz <= R2) en = t; } }
+    return en;
+  }
+  // Dünya yüksekliği olarak: (x, z)'de y'yi aşmayan en yüksek basılacak yer (patiler, çizmeler, kamera)
+  function ustY(x, z, y) { const kat = y >= KAT_Y[2] - 0.1 ? 2 : y >= KAT_Y[1] - 0.1 ? 1 : 0, b = KAT_Y[kat]; return b + Math.max(tepe(kat, x, z, 0.001, (y - b) * 100) / 100, kat === 0 ? tumsek(x, z) : 0); }
   // Açıklık bu oyuncuyu durdurur mu?
   function aciklikKapali(a, rol, tahta) {
+    if (rol === 'kopek') return a.tur !== 'kapak';   // köpek eve girmez
     if (a.tur === 'pencere') return rol === 'ciftci' || !!tahta[a.id];
     if (a.tur === 'kapi') return !!tahta[a.id];   // ev kapısı: kapalıyken kimse geçemez (çiftçi E ile açar)
     return rol !== 'ciftci' && !!tahta[a.id];   // dam kapağı
@@ -256,36 +329,84 @@ const Dunya = (() => {
     const dx = g.x - d.x, dz = g.z - d.z, l = Math.hypot(dx, dz), en = r + d.r;
     if (l >= en) return false;
     if (l < 1e-6) { g.x += en; return true; }
-    g.x = d.x + dx / l * en; g.z = d.z + dz / l * en; return true;
+    const a = dx / l, b = dz / l, y = (en - l) * (d.yan || 0); g.x = d.x + a * en - b * y; g.z = d.z + b * en + a * y; return true;      // yan: burun buruna gelenler takılmaz, birbirinin yanından kayar
   }
-  // Çarpışmaları çöz. ctx: { rol, tahta: [], citGec, hazirlik }
-  function carpis(g, r, ctx) {
-    const kat = g.kat;
-    for (let tekrar = 0; tekrar < 2; tekrar++) {
-      for (const k of KUTULAR[kat]) { if (ctx.citGec && k.tur === 'cit') continue; if (k.tur === 'delik' && ctx.rol !== 'ciftci') continue; kutuIt(g, r, k); }
-      for (const d of DAIRELER[kat]) daireIt(g, r, d);
-      if (ctx.engel) for (const d of ctx.engel) if (d.kat === kat) daireIt(g, r, d);   // çiftçinin kendi kapanları (içinden geçmez)
-      for (const a of ACIKLIKLAR) if (a.kats.includes(kat) && aciklikKapali(a, ctx.rol, ctx.tahta || [])) kutuIt(g, r, a);
+  // Oyuncular, köpek, sepet ve yumurtalar da katıdır (ctx.engel). a..h: alt ve üst yüksekliği; üstünden atlanabilir · dar: gövdenin ne kadarı değer
+  // sansar uzundur: ön ve arka gövdesi ayrı ayrı çarpılır (o: boyu, tombik iri)
+  const kisiEngeli = (x, z, kat, zy, ciftci, yatan, yaw = 0, r = 0.45) => { if (ciftci) return [{ x, z, kat, r: 0.24, a: zy, h: zy + 1.78, dar: 0.6, yan: 0.35 }]; const o = r / 0.45, c = Math.cos(yaw), s = Math.sin(yaw); return [0.25, -0.27].map(q => ({ x: x + c * q * o, z: z + s * q * o, kat, r: 0.18 * o, a: zy, h: zy + (yatan ? 0.26 : 0.42) * o, dar: 0.6, yan: 0.35 })); };
+  const kopekEngeli = (x, z, yaw) => [0.26, -0.28].map(q => ({ x: x + Math.cos(yaw) * q, z: z + Math.sin(yaw) * q, r: 0.20, kat: 0, h: 0.72, dar: 0.6, yan: 0.3 }));
+  const sepetEngeli = (x, z, kat) => ({ x, z, kat, r: 0.24, h: 0.32, dar: 0.6, yan: 0.35 }), yumurtaEngeli = (x, z, kat) => ({ x, z, kat, r: 0.11, h: 0.20, dar: 0.55, yan: 0.5 });
+  // Yuvaya konan i'inci yumurtanın yeri
+  const yuvaYumurta = i => { const a = i * 2.4, r = i === 0 ? 0 : 0.24 + 0.10 * Math.floor((i - 1) / 5); return [YUVA.x + Math.cos(a) * r, YUVA.z + Math.sin(a) * r]; };
+  // Açık duran kapının iki kanadı da katıdır (ev.js kanatları içeri, duvara doğru açar)
+  const KANATLAR = []; ACIKLIKLAR.forEach(a => { if (a.tur !== 'kapi') return; const arka = a.cz > 10, y = z => (arka ? EV.z2 - z : z), m = arka ? -1 : 1; [[-1.66, -1.36], [1.36, 1.56]].forEach(([p, q]) => { const x1 = a.cx + p * m, x2 = a.cx + q * m; KANATLAR.push({ id: a.id, x1: Math.min(x1, x2), x2: Math.max(x1, x2), z1: Math.min(y(0.2), y(1.42)), z2: Math.max(y(0.2), y(1.42)) }); }); });
+  const DUVARLAR = KUTULAR.map(L => L.filter(k => k.h === undefined)), YUVARLAR = DAIRELER.map(L => L.filter(d => d.h === undefined));      // boyu olmayanlar yerden tavana katı; boyu olanların biçimi haritada
+  // Altındaki eşyanın yüksekliği (kattan, m). pay: ayağından ne kadar yükseğe basabilir. Hayvanın önü ve arkası ayrı basamaktaysa gövdesi ortasında durur
+  function destek(g, pay = HAVA_PAY) {
+    if (merdivenTespit(g.x, g.z, g.kat)) return 0; const enc = ((g.zy || 0) + pay) * 100, k = g.kat, s = tepe(k, g.x, g.z, 0.1, enc); if (g.tip === 'ciftci' || g.yaw === undefined || g.hava) return s / 100;
+    const c = Math.cos(g.yaw), q = Math.sin(g.yaw), o = tepe(k, g.x + c * 0.27, g.z + q * 0.27, 0.05, enc), a = tepe(k, g.x - c * 0.20, g.z - q * 0.20, 0.05, enc); return (Math.abs(o - s) > 26 || Math.abs(a - s) > 26 ? s : s * 0.5 + o * 0.25 + a * 0.25) / 100;
+  }
+  // Başının üstü: masanın altı, taş duvarın deliği, pencerenin kalkık kanadı. z0'daki gövde en çok ne kadar yükselebilir?
+  function tavan(g, z0, boy) {
+    let en = 99; const kat = g.kat, r = Math.min(0.30, g.r * 0.6);
+    for (const B of KATLI[kat]) { const h = B.h, i1 = Math.max(0, Math.floor((g.x - r - B.x) / h)), i2 = Math.min(B.nx - 1, Math.floor((g.x + r - B.x) / h)), j1 = Math.max(0, Math.floor((g.z - r - B.z) / h)), j2 = Math.min(B.nz - 1, Math.floor((g.z + r - B.z) / h)); for (let j = j1; j <= j2; j++) for (let i = i1; i <= i2; i++) { const a = B.V[j * B.nx + i] >> 7; if (a && a * 0.05 >= z0 + boy - 0.04 && a * 0.05 - boy < en) en = a * 0.05 - boy; } }
+    if (kat === 0) for (const a of ACIKLIKLAR) { if (a.tur !== 'pencere' || g.x < a.x1 - 1 || g.x > a.x2 + 1 || g.z < a.z1 - 1 || g.z > a.z2 + 1) continue; const yat = a.x2 - a.x1 > a.z2 - a.z1; if (yat ? g.x < a.x1 || g.x > a.x2 : g.z < a.z1 || g.z > a.z2) continue; const u = Math.abs(yat ? g.z - a.cz : g.x - a.cx); en = Math.min(en, OLCU.pen.orta - 0.02 - boy + Math.max(0, u - 0.34) * 1.1); }
+    return en;
+  }
+  // Çarpışmaları çöz. ctx: { rol, tahta: [], citGec, hazirlik, engel: [{ x, z, r, kat, h }] }
+  function it(g, r, ctx) {
+    const kat = g.kat, zy = g.zy || 0, rol = ctx.rol, ust = (zy + (g.hava ? HAVA_PAY : BASAMAK[rol] || 0.25)) * 100 + 0.01, alt = Math.ceil((zy + boyu(rol, r)) / 0.05 - 0.01), tahta = ctx.tahta || [], ustum = zy + boyu(rol, r);
+    // sansarın gövdesi uzundur: eşyaların arasında önü ve arkası ayrı ayrı yoklanır; duvarda tek daire
+    const uzun = rol === 'sansar' && g.yaw !== undefined && r > 0.4, o = r / 0.45, c = uzun ? Math.cos(g.yaw) : 0, s = uzun ? Math.sin(g.yaw) : 0;
+    for (let tekrar = 0; tekrar < 7; tekrar++) {
+      let oldu = false;
+      for (const k of DUVARLAR[kat]) { if (ctx.citGec && k.tur === 'cit' || k.tur === 'delik' && rol === 'sansar') continue; if (kutuIt(g, r, k)) oldu = true; }
+      for (const d of YUVARLAR[kat]) if (daireIt(g, r, d)) oldu = true;
+      if (kat === 0) for (const k of KANATLAR) if (!tahta[k.id] && kutuIt(g, r * 0.6, k)) oldu = true;
+      if (ctx.engel) for (const d of ctx.engel) if (d.kat === kat && !(d.h !== undefined && zy > d.h - 0.08) && !(d.a > ustum) && daireIt(g, d.dar ? r * d.dar : r, d)) oldu = true;   // çiftçinin kendi kapanları, köpek, diğer oyuncular, sepetler
+      for (const a of ACIKLIKLAR) if (a.kats.includes(kat) && aciklikKapali(a, rol, tahta) && kutuIt(g, r, a)) oldu = true;
+      if (uzun) {
+        const p = gomulen(kat, g.x + c * 0.22 * o, g.z + s * 0.22 * o, 0.26 * o, ust, alt), px = hx, pz = hz, q = gomulen(kat, g.x - c * 0.15 * o, g.z - s * 0.15 * o, 0.22 * o, ust, alt), on = p >= q, en = on ? p : q; let ex = on ? px : hx, ez = on ? pz : hz;
+        if (en > 1e-4) { let l = Math.hypot(ex, ez); if (l < 1e-6) { ex = on ? -c : c; ez = on ? -s : s; l = 1; } g.x += ex / l * en; g.z += ez / l * en; oldu = true; }
+      } else { let en = gomulen(kat, g.x, g.z, r, ust, alt); if (en > 1e-4) { const l = Math.hypot(hx, hz); if (l < 1e-6) en = kacis(kat, g.x, g.z, ust, alt) + 0.02; const n = l < 1e-6 ? 1 : l; g.x += hx / n * en; g.z += hz / n * en; oldu = true; } }
+      if (!oldu) break;
     }
+  }
+  function sinirla(g, r, ctx) {
     if (ctx.hazirlik && ctx.rol !== 'ciftci' && g.z > HAZIRLIK_SINIRI) g.z = HAZIRLIK_SINIRI;
     g.x = Math.max(-SINIR + r, Math.min(SINIR - r, g.x)); g.z = Math.max(-SINIR + r, Math.min(SINIR - r, g.z));
   }
+  function carpis(g, r, ctx) { it(g, r, ctx); sinirla(g, r, ctx); }
+  // (x, z)'ye r yarıçaplı bir gövde hiçbir şeye değmeden sığar mı?
+  function sigar(x, z, kat, r, rol, tahta) { const g = { x, z, kat }; carpis(g, r, { rol, tahta }); return Math.hypot(g.x - x, g.z - z) < 0.02; }
+  // (x, z)'den 'uzak' kadar ötede boş bir yer: önce istenen yönde, sonra iki yana döne döne; arada duvar varsa öte yanına geçmez
+  function yanindaYer(x, z, kat, yaw, uzak, r, rol, tahta) { for (const o of [1, 0.75, 0.5]) for (let i = 0; i < 16; i++) { const a = yaw + (i & 1 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 8, X = x + Math.cos(a) * uzak * o, Z = z + Math.sin(a) * uzak * o; if (sigar(X, Z, kat, r, rol, tahta) && isinKes(x, z, X, Z, { kat, rol, tahta }) >= 1) return [X, Z]; } const g = { x, z, kat }; carpis(g, r, { rol, tahta }); return [g.x, g.z]; }
 
   function yeniGovde(x, z, kat, yaw, tip) {
     return { x, z, kat, y: KAT_Y[kat], yaw, tip, r: KARAKTER[tip].r, dash: 0, dvx: 0, dvz: 0, dcit: false, ucus: null, anim: 0, hiz: 0 };
   }
+  // ---------- Lastikten dama: hoplama → brandanın çökmesi → fırlatma → serbest uçuş (hepsinde aynı yerçekimi) ----------
+  function ucusBasla(g) {
+    const L = LASTIK, h = Math.max(0.26, Math.min(0.52, Math.hypot(L.x - g.x, L.z - g.z) / 4)), y0 = g.y;
+    g.ucus = { t: 0, x0: g.x, z0: g.z, y0, h, v: (L.y - y0) / h + ZIPLA.yer * h / 2, x1: L.inisX + (Math.random() - 0.5) * 2, z1: L.inisZ, d: L.derin * (AGIR[g.tip] || 1) * 0.9 };
+    g.zy = 0; g.zv = 0; g.dash = 0; g.hava = false; g.hiz = 0;
+  }
+  function ucusAdim(g, dt) {
+    const u = g.ucus, L = LASTIK; let t = u.t += dt; g.hiz = 0;
+    if (t < u.h) {      // brandanın üstüne hoplar
+      const p = t / u.h, dx = L.x - u.x0, dz = L.z - u.z0; g.x = u.x0 + dx * p; g.z = u.z0 + dz * p; g.y = u.y0 + u.v * t - ZIPLA.yer * t * t / 2;
+      if (Math.hypot(dx, dz) > 0.3) g.yaw = Math.atan2(dz, dx); return;
+    }
+    t -= u.h; g.yaw = Math.atan2(u.z1 - L.z, u.x1 - L.x);
+    if (t < L.cok + L.fir) { g.x = L.x; g.z = L.z; g.y = L.y - u.d * (t < L.cok ? Math.sin(t / L.cok * Math.PI / 2) : Math.cos((t - L.cok) / L.fir * Math.PI / 2)); return; }
+    t = Math.min(L.uc, t - L.cok - L.fir); const p = t / L.uc;
+    g.x = L.x + (u.x1 - L.x) * p; g.z = L.z + (u.z1 - L.z) * p; g.y = L.y + L.v0 * t - ZIPLA.yer * t * t / 2;
+    if (p >= 1) { g.ucus = null; g.kat = 2; g.y = KAT_Y[2]; }
+  }
   // Bir adım hareket. gx,gz: istenen yön (-1..1), carpan: hız çarpanı
   function adim(g, gx, gz, dt, carpan, ctx) {
     const K = KARAKTER[g.tip];
-    if (g.ucus) {   // lastikten dama uçuş
-      const u = g.ucus; u.t += dt;
-      const p = Math.min(1, u.t / LASTIK.sure);
-      g.x = u.x0 + (u.x1 - u.x0) * p; g.z = u.z0 + (u.z1 - u.z0) * p;
-      g.y = KAT_Y[2] * p + Math.sin(p * Math.PI) * 4.5;
-      g.yaw = Math.atan2(u.z1 - u.z0, u.x1 - u.x0);
-      if (p >= 1) { g.ucus = null; g.kat = 2; g.y = KAT_Y[2]; }
-      g.hiz = 0; return;
-    }
+    if (g.ucus) { ucusAdim(g, dt); return; }   // lastikten dama uçuş
     let vx, vz;
     if (g.dash > 0) { vx = g.dvx; vz = g.dvz; g.dash -= dt; }
     else {
@@ -294,31 +415,46 @@ const Dunya = (() => {
       vx = gx * n * K.hiz * carpan; vz = gz * n * K.hiz * carpan;
       if (l > 0.05) g.yaw = Math.atan2(gz, gx);
     }
-    g.hiz = Math.hypot(vx, vz);
+    g.hiz = Math.hypot(vx, vz); g.zy = g.zy || 0; g.zv = g.zv || 0;
     // büyük adımları böl (atılma hızlıdır, duvarın içinden geçmesin)
-    const parca = Math.max(1, Math.ceil(g.hiz * dt / 0.25));
+    const parca = Math.max(1, Math.ceil(g.hiz * dt / 0.2)), h = dt / parca, sicra = g.dash > 0 && g.dcit, boy = boyu(ctx.rol, g.r);
     for (let i = 0; i < parca; i++) {
-      g.x += vx * dt / parca; g.z += vz * dt / parca;
-      carpis(g, g.r, { ...ctx, citGec: (g.dash > 0 && g.dcit) || (g.zy || 0) > 0.55 });
-      const md = merdivenTespit(g.x, g.z, g.kat);
-      if (md) { g.kat = md.t < 0.5 ? md.m.katAlt : md.m.katUst; g.zy = 0; g.zv = 0; }
+      const y0 = yukseklik(g.x, g.z, g.kat); g.x += vx * h; g.z += vz * h; const ax = g.x, az = g.z; if (sicra) g.hava = true;
+      it(g, g.r, { ...ctx, citGec: sicra || g.zy > 1.0 });
+      // Yürürken duvar tam durdurur. Üstünden indiği eşya ise (düşerken) onu fırlatmaz, yana kaydırır
+      { const px = g.x - ax, pz = g.z - az, l = Math.hypot(px, pz), en = g.hiz * h + 3.4 * h + 0.002; if (l > en) { g.x = ax + px * en / l; g.z = az + pz * en / l; } } sinirla(g, g.r, ctx);
+      const md = merdivenTespit(g.x, g.z, g.kat); if (md) g.kat = md.t < 0.5 ? md.m.katAlt : md.m.katUst;
+      if (g.hava) { const y1 = yukseklik(g.x, g.z, g.kat); if (Math.abs(y1 - y0) < 1.5) g.zy += y0 - y1; }      // havadayken zemin değişse de aynı yükseklikte kalır
+      dikey(g, h, ctx, boy, sicra ? 1 - (g.dash + dt - (i + 1) * h) / g.dsure : -1);
     }
-    // zıplama (sansar): yukarı hız, yerçekimi
-    if (g.zy > 0 || g.zv > 0) { g.zv -= ZIPLA.yer * dt; g.zy = (g.zy || 0) + g.zv * dt; if (g.zy <= 0) { g.zy = 0; g.zv = 0; } }
-    g.y = yukseklik(g.x, g.z, g.kat) + (g.zy || 0);
+    g.y = yukseklik(g.x, g.z, g.kat) + g.zy;
     if (g.dash <= 0) { g.dash = 0; g.dcit = false; }
-    // traktör lastiği
-    if (g.kat === 0 && !g.ucus && Math.hypot(g.x - LASTIK.x, g.z - LASTIK.z) < LASTIK.r - 0.2 && !ctx.hazirlikSansar) {
-      g.ucus = { t: 0, x0: g.x, z0: g.z, x1: LASTIK.inisX + (Math.random() - 0.5) * 2, z1: LASTIK.inisZ };
-    }
+    // traktör lastiği: üstüne koşan hoplar; dibine kadar gelen de
+    if (g.kat === 0) { const lx = LASTIK.x - g.x, lz = LASTIK.z - g.z, u = Math.hypot(lx, lz); if (u < LASTIK.r + 0.15 || u < LASTIK.yakin && g.hiz > 1.2 && vx * lx + vz * lz > 0.8 * g.hiz * u) ucusBasla(g); }
   }
-  // Yerdeysen zıpla (merdivende, uçarken olmaz)
+  // Basamak, eşyanın üstü, zıplama, düşme. sic: Şimşek'in sıçrayışının neresinde (0..1; değilse −1)
+  function dikey(g, h, ctx, boy, sic) {
+    if (sic >= 0 && sic < 1) { const z0 = g.zy, yay = Math.max(g.dz0 * (1 - sic), 1.35 * Math.pow(Math.sin(Math.PI * sic), 0.6)); g.zy = Math.max(destek(g), Math.min(yay, Math.max(z0 - 5 * h, tavan(g, z0, boy)))); g.zv = -2.5; g.hava = true; return; }
+    if (!g.hava) {
+      const ds = destek(g, BASAMAK[ctx.rol] || 0.25), f = ds - g.zy; if (f >= -0.28) { g.zy += Math.max(-3.4 * h, Math.min(3 * h, f)); if (g.zy < 0.0005) g.zy = 0; g.zv = 0; return; } g.hava = true; g.zv = 0;      // kenardan boşluğa bastı
+    }
+    const z0 = g.zy; g.zv -= ZIPLA.yer * h; g.zy += g.zv * h; const tv = tavan(g, z0, boy); if (g.zy > tv) { g.zy = Math.max(tv, z0 - 2.6 * h, 0); if (g.zv > 0) g.zv = 0; }
+    if (g.zv <= 0) { const ds = destek({ x: g.x, z: g.z, kat: g.kat, zy: Math.max(z0, g.zy), hava: true, tip: g.tip }); if (g.zy <= ds) { if (g.zv < -3) g.kondu = -g.zv; g.zy = ds; g.zv = 0; g.hava = false; } }
+  }
+  // Yerdeysen zıpla (merdivende, uçarken olmaz). Önünde çit varsa üstünden aşacak kadar güçlü
   function zipla(g) {
-    if (g.ucus || (g.zy || 0) > 0.01 || merdivenTespit(g.x, g.z, g.kat)) return false;
-    g.zv = ZIPLA.hiz; g.zy = 0.001; return true;
+    if (g.ucus || g.hava || merdivenTespit(g.x, g.z, g.kat)) return false;
+    g.zv = onundeCit(g) ? ZIPLA.cit : ZIPLA.hiz; g.zy = g.zy || 0; g.hava = true; return true;
+  }
+  const CITLER = KUTULAR[0].filter(k => k.tur === 'cit');
+  function onundeCit(g, uzak = 1.75) { if (g.kat !== 0 || g.yaw === undefined) return false; const c = Math.cos(g.yaw), s = Math.sin(g.yaw); for (const k of CITLER) for (let q = 0.2; q <= uzak; q += 0.1) { const x = g.x + c * q, z = g.z + s * q; if (x > k.x1 && x < k.x2 && z > k.z1 && z < k.z2) return true; } return false; }
+  // Tahtası sökülmüş pencerenin önünde, içeri (ya da dışarı) doğru mu gidiyor? Eşik 45 cm: zıplamadan geçilmez. → açıklık ya da null
+  function esikte(g, gx, gz, tahta, uzak = 0.55) {
+    if (g.kat !== 0 || (g.zy || 0) > 0.3) return null;
+    for (const a of ACIKLIKLAR) { if (a.tur !== 'pencere' || (tahta || [])[a.id]) continue; const yat = a.x2 - a.x1 > a.z2 - a.z1, n = yat ? g.z - a.cz : g.x - a.cx, y = yat ? g.x : g.z, v = yat ? gz : gx; if (Math.abs(n) > g.r + 0.42 + uzak || v * n >= -0.05 * Math.abs(n) || y < (yat ? a.x1 : a.z1) + 0.1 || y > (yat ? a.x2 : a.z2) - 0.1) continue; return a; } return null;
   }
   function atil(g, yaw, mesafe, sure, cit) {
-    g.dash = sure; g.dvx = Math.cos(yaw) * mesafe / sure; g.dvz = Math.sin(yaw) * mesafe / sure; g.dcit = !!cit; g.yaw = yaw;
+    g.dash = sure; g.dsure = sure; g.dz0 = g.zy || 0; g.dvx = Math.cos(yaw) * mesafe / sure; g.dvz = Math.sin(yaw) * mesafe / sure; g.dcit = !!cit; g.yaw = yaw;
   }
 
   // ---------- Işın (görüş, mermi, fişek) ----------
@@ -336,18 +472,19 @@ const Dunya = (() => {
       if (t0 < en) en = t0;
     };
     for (const k of KUTULAR[kat]) {
-      if (opt.mermi && (k.tur === 'cit' || k.tur === 'merd' || k.tur === 'parapet' || k.tur === 'kafes' || k.tur === 'kafesKapi' || k.tur === 'esya' || k.tur === 'kutuk')) continue;
-      if (opt.gorus && (k.tur === 'cit' || k.tur === 'merd' || k.tur === 'kafes' || k.tur === 'kafesKapi' || k.tur === 'esya')) continue;
-      if (k.tur === 'delik' && !opt.mermi && !opt.gorus && opt.rol !== 'ciftci') continue;   // sansar delikten geçer; mermi ve görüş geçmez
+      if (opt.mermi && (k.tur === 'cit' || k.tur === 'merd' || k.tur === 'parapet' || k.tur === 'kafes' || k.tur === 'kafesKapi' || k.tur === 'kutuk' || k.h <= 1.1)) continue;
+      if (opt.gorus && (k.tur === 'cit' || k.tur === 'merd' || k.tur === 'kafes' || k.tur === 'kafesKapi' || k.h <= 1.1)) continue;
+      if (k.tur === 'delik' && !opt.mermi && !opt.gorus && opt.rol === 'sansar') continue;   // sansar delikten geçer; mermi ve görüş geçmez
       kutuKes(k);
     }
     for (const d of DAIRELER[kat]) {
-      if ((opt.mermi || opt.gorus) && (d.tur === 'esya' || d.tur === 'direk')) continue;
+      if ((opt.mermi || opt.gorus) && (d.tur === 'esya' || d.tur === 'direk' || d.tur === 'baca')) continue;
       if (opt.mermi && d.tur === 'saman') continue;
       const fx = x1 - d.x, fz = z1 - d.z, a = dx * dx + dz * dz, b = 2 * (fx * dx + fz * dz), c = fx * fx + fz * fz - d.r * d.r;
       const D = b * b - 4 * a * c; if (D < 0 || a < 1e-9) continue;
       const t = (-b - Math.sqrt(D)) / (2 * a); if (t >= 0 && t < en) en = t;
     }
+    if (!opt.mermi && !opt.gorus) { const l = Math.hypot(dx, dz) * en, n = Math.ceil(l / 0.1); for (let i = 0; i <= n; i++) { const t = en * i / Math.max(1, n), x = x1 + dx * t, z = z1 + dz * t; if (kareEngel(kat, x, z, 25.01, 99) && !gecitte(x, z, kat)) { en = t; break; } } }      // yürünecek çizgi: haritadaki her eşya engel
     for (const a of ACIKLIKLAR) {
       if (!a.kats.includes(kat)) continue;
       const kapali = opt.mermi || opt.gorus ? !!(opt.tahta || [])[a.id] : aciklikKapali(a, opt.rol, opt.tahta || []);
@@ -355,6 +492,9 @@ const Dunya = (() => {
     }
     return en;
   }
+
+  // Pencere boşlukları (üstünden zıplanır) ve taş duvarın delikleri (altından geçilir): yürüme çizgisini kesmez
+  const DELIK = KUTULAR[0].filter(k => k.tur === 'delik'), gecitte = (x, z, kat) => kat === 0 && (DELIK.some(k => x > k.x1 && x < k.x2 && z > k.z1 - 0.12 && z < k.z2 + 0.12) || pencerede(x, z)), pencerede = (x, z) => ACIKLIKLAR.some(a => a.tur === 'pencere' && x > a.x1 - (a.x2 - a.x1 > 1 ? 0 : 0.36) && x < a.x2 + (a.x2 - a.x1 > 1 ? 0 : 0.36) && z > a.z1 - (a.z2 - a.z1 > 1 ? 0 : 0.36) && z < a.z2 + (a.z2 - a.z1 > 1 ? 0 : 0.36));
 
   // ---------- Yol bulma (1 m ızgara, 3 kat) ----------
   const N = SINIR * 2, HN = N * N;
@@ -377,6 +517,8 @@ const Dunya = (() => {
           if ((x - px) ** 2 + (z - pz) ** 2 < r * r) { dolu = k.tur === 'cit' ? Math.max(dolu, 2) : k.tur === 'delik' ? (dolu === 1 ? 1 : 3) : 1; if (dolu === 1) break; }
         }
         if (dolu !== 1) for (const d of DAIRELER[kat]) if (Math.hypot(x - d.x, z - d.z) < d.r + r + 0.1) { dolu = 1; break; }
+        if (dolu !== 1 && kat === 0) for (const k of KANATLAR) { const px = Math.max(k.x1, Math.min(x, k.x2)), pz = Math.max(k.z1, Math.min(z, k.z2)); if ((x - px) ** 2 + (z - pz) ** 2 < 0.36 * 0.36) { dolu = 1; break; } }
+        if (dolu !== 1) harita: for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) { const qx = x + a * 0.1, qz = z + b * 0.1; if (a * a + b * b <= 17 && kareEngel(kat, qx, qz, 25.01, 99) && !gecitte(qx, qz, kat)) { dolu = 1; break harita; } }
         for (const m of MERDIVENLER) if ((kat === m.katAlt || kat === m.katUst) && x > m.x1 && x < m.x2 && z > m.z1 && z < m.z2) dolu = 1;
         DOLU[kat][i] = dolu;
         void g;
@@ -399,7 +541,7 @@ const Dunya = (() => {
     // traktör lastiği: zeminden dama tek yönlü köprü
     const [lix, liz] = hucre(LASTIK.x, LASTIK.z), [dix, diz] = hucre(LASTIK.inisX, LASTIK.inisZ);
     const la = liz * N + lix, lb = 2 * HN + diz * N + dix;
-    (KOPRU.get(la) || KOPRU.set(la, []).get(la)).push([lb, 3, -1]);
+    (KOPRU.get(la) || KOPRU.set(la, []).get(la)).push([lb, 4, -1]);
     KOPRU.forEach((l, a) => l.forEach(([b, bedel]) => {
       const ak = (a / HN) | 0, ar = a % HN, bk = (b / HN) | 0, br = b % HN;
       KOPRU_LISTE.push({ ak, ax: ar % N, az: (ar / N) | 0, bk, bx: br % N, bz: (br / N) | 0, b: bedel });
@@ -417,18 +559,26 @@ const Dunya = (() => {
   }
   const G_BEDEL = new Float32Array(HN * 3), ONCEKI = new Int32Array(HN * 3), ZIYARET = new Uint32Array(HN * 3), KAPALI = new Uint32Array(HN * 3);
   let ziyaretNo = 0;
+  function bosHucre(x, z, kat) {      // noktayı gören en yakın boş hücre
+    const [ix, iz] = hucre(x, z); let en = 9, c = null;
+    for (let oz = -2; oz <= 2; oz++) for (let ox = -2; ox <= 2; ox++) {
+      const nx = ix + ox, nz = iz + oz, [cx, cz] = merkez(nx, nz), d = Math.hypot(cx - x, cz - z);
+      if (nx >= 0 && nz >= 0 && nx < N && nz < N && !DOLU[kat][nz * N + nx] && d < en && isinKes(x, z, cx, cz, { kat, gorus: true }) >= 1) { en = d; c = [nx, nz]; }
+    }
+    return c;
+  }
   // Yol: [{x,z,kat}] ya da null. opt: { rol, tahta, kapakKapali }
   function yolBul(sx, sz, skat, hx, hz, hkat, opt) {
+    const mh = merdivenTespit(hx, hz, hkat), ms = merdivenTespit(sx, sz, skat);
+    if (mh && !(ms && ms.m === mh.m)) {   // hedef merdivenin üstünde: yakın ucuna git, sonra basamaklardan yürü
+      const m = mh.m, yn = Math.sign(m.ust - m.alt), ust = skat === m.katUst, od = m.eks === 'z' ? (m.x1 + m.x2) / 2 : (m.z1 + m.z2) / 2, u = ust ? m.ust + yn * 0.6 : m.alt - yn * 0.6, [ux, uz] = m.eks === 'z' ? [od, u] : [u, od];
+      const y = Math.hypot(sx - ux, sz - uz) < 0.7 && skat === (ust ? m.katUst : m.katAlt) ? [] : yolBul(sx, sz, skat, ux, uz, ust ? m.katUst : m.katAlt, opt); if (!y) return null; y.push({ x: hx, z: hz, kat: hkat }); return y;
+    }
+    if (mh && ms) return [{ x: hx, z: hz, kat: skat }];
     const [six, siz] = hucre(sx, sz);
     let [hix, hiz] = hucre(hx, hz);
-    if (DOLU[hkat][hiz * N + hix]) {   // hedef hücre duvara yapışık: en yakın boş hücreyi seç
-      let en = 9;
-      for (let oz = -2; oz <= 2; oz++) for (let ox = -2; ox <= 2; ox++) {
-        const nx = hix + ox, nz = hiz + oz, [cx, cz] = merkez(nx, nz), d = Math.hypot(cx - hx, cz - hz);
-        if (nx >= 0 && nz >= 0 && nx < N && nz < N && !DOLU[hkat][nz * N + nx] && d < en && isinKes(hx, hz, cx, cz, { kat: hkat, gorus: true }) >= 1) { en = d; hix = nx; hiz = nz; }
-      }
-      // aynı hücreye yeniden ayarla (hız için tek sefer)
-    }
+    { const v = DOLU[skat][siz * N + six]; if (v === 1 || v === 2) { const b = bosHucre(sx, sz, skat); if (b) { const [cx, cz] = merkez(b[0], b[1]), y = yolBul(cx, cz, skat, hx, hz, hkat, opt); if (y) y.unshift({ x: cx, z: cz, kat: skat }); return y; } } }   // eşyaya yaslanmışken: önce yanındaki boşluğa çık
+    if (DOLU[hkat][hiz * N + hix]) { const b = bosHucre(hx, hz, hkat); if (b) [hix, hiz] = b; }   // hedef duvara yapışık: en yakın boş hücre
     const bas = skat * HN + siz * N + six, hedef = hkat * HN + hiz * N + hix;
     const ciftci = opt.rol === 'ciftci', tahta = opt.tahta || [];
     ziyaretNo++;
@@ -447,10 +597,11 @@ const Dunya = (() => {
       const dl = DOLU[kat][i];
       if (dl === 1) return -1;
       if (dl === 2) return -1;
-      if (dl === 3) return ciftci ? -1 : 0;   // duvar deliği
+      if (dl === 3) return opt.rol === 'sansar' ? 0 : -1;   // duvar deliği
       const ac = ACIK[kat][i];
       if (ac) {
         const a = ACIKLIKLAR[ac - 1];
+        if (opt.rol === 'kopek') return -1;
         if (ciftci) return a.tur === 'pencere' ? -1 : (a.tur === 'kapi' && tahta[a.id] ? 2 : 0);   // çiftçi kapalı kapıyı açar
         if (a.tur === 'kapi') return tahta[a.id] ? -1 : 0;   // sansar kapalı kapıdan geçemez
         return tahta[a.id] ? 6 * tahta[a.id] : 0;
@@ -512,8 +663,8 @@ const Dunya = (() => {
   }
 
   return {
-    KAPAK_ID, KAT_Y, SINIR, EV, YUVA, TAS_DUVAR, guvenli, TAHTA_KAT, VURUS, ZIPLA, ESYALAR, zipla, KAFES, LASTIK, HAZIRLIK_SINIRI, CIFTCI_DOGUS, KARAKTER, SANSARLAR, SILAH, ENVANTER,
-    YUMURTA_YAVAS, YAG_YAVAS, TASIRKEN_YAVAS, KUTULAR, DAIRELER, ACIKLIKLAR, MERDIVENLER, MISIR, SEPET_YERLERI, DEKOR,
+    OLCU, LAMBALAR, CUMBA, KAPILAR, DIREKLER, CEVIZ, BOSTAN, KULUBE, SINSI, GECIT, ON, ARKA, BATI, DOGU, destek, tavan, ustY, tumsek, esikte, onundeCit, kisiEngeli, kopekEngeli, sepetEngeli, yumurtaEngeli, yuvaYumurta, sigar, yanindaYer, engelMi: (x, z, kat, y, boy = 0.5) => kareEngel(kat, x, z, y * 100, Math.ceil((y - 0.31 + boy) / 0.05 - 0.01)), TUMSEKLER, KANATLAR, KATLI, KAT_Y, SINIR, EV, YUVA, TAS_DUVAR, guvenli, TAHTA_KAT, VURUS, ZIPLA, ESYALAR, zipla, KAFES, LASTIK, HAZIRLIK_SINIRI, CIFTCI_DOGUS, KARAKTER, SANSARLAR, SILAH, ENVANTER,
+    YUMURTA_YAVAS, YAG_YAVAS, TASIRKEN_YAVAS, KUTULAR, DAIRELER, ACIKLIKLAR, MERDIVENLER, MISIR, SEPET_YERLERI,
     evIcinde, misirda, yuvada, yukseklik, merdivenTespit, carpis, yeniGovde, adim, atil, isinKes, yolBul, yolIzle, serbestCizgi, aciklikKapali,
   };
 })();

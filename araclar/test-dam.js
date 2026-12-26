@@ -17,11 +17,13 @@ function dene(ad, cx, cz, ck, sx, sz, sk, pEk = 0) {
   const a = olay.find(m => m.tip === 'ates');
   sonuc.push(`${ad}: ${a ? (a.v === 1 ? 'VURDU' : 'ıska') : 'ateş yok'}`);
 }
-dene('yerden dam kenarına', 0, -6, 0, 0, 1.5, 2);
-dene('yerden damın ortasına (görmemeli)', 0, -6, 0, 0, 20, 2);
-dene('yerden dama ama yere nişan (ıska olmalı)', 0, -6, 0, 0, 1.5, 2, -0.9);
-dene('damdan yere', 0, 2, 2, 0, -5, 0);
+dene('yerden dam kenarına (vurmalı)', 0, -9, 0, 0, 1.0, 2);
+dene('yerden damın ortasına (görmemeli)', 0, -6, 0, 0, 14, 2);
+dene('yerden dama ama yere nişan (ıska olmalı)', 0, -9, 0, 0, 1.0, 2, -0.9);
+dene('damdan yere (vurmalı)', 8, 0.6, 2, 8, -9, 0);
 dene('içeriden dama (olmamalı)', 0, 5, 0, 0, 6, 2);
+dene('salonda karşıdan karşıya (vurmalı)', -5.2, 8.4, 0, -13.6, 8.4, 0);
+dene('duvarın arkasındaki odaya (olmamalı)', -6, 8.4, 0, 8, 8.4, 0);
 // tahta sökme: sansar ön pencerenin dışında
 const a = D.ACIKLIKLAR[0]; M.tahta[a.id] = 3;
 koy(1, a.dis[0], a.dis[1], 0); M.s[1].durum = 'serbest';
@@ -31,9 +33,9 @@ M.tahta[a.id] = 3; koy(2, a.dis[0], a.dis[1] - 0.5, 0); M.s[2].durum = 'serbest'
 vurus = 0; for (let i = 0; i < 200 && M.tahta[a.id] > 0; i++) { Motor.girdi('t', { tip: 'vur' }); vurus++; for (let k = 0; k < 10; k++) Motor.tik(1 / 30); }
 sonuc.push(`Tombik 3 tahtayı ${vurus} tıkta söktü`);
 // kafeste yürüme
-M.s[1].durum = 'hapis'; M.s[1].hapisBitis = M.t + 30; koy(1, 23, 19, 0);
-Motor.girdi('s', { tip: 'ben', d: [25.5, 21, 0, 0, 2, 0] });
+M.s[1].durum = 'hapis'; M.s[1].hapisBitis = M.t + 30; koy(1, 12, 17, 0);
+Motor.girdi('s', { tip: 'ben', d: [13.2, 18, 0, 0, 2, 0] });
 sonuc.push(`kafeste yürüdü: ${M.govde[1].x},${M.govde[1].z}`);
-Motor.girdi('s', { tip: 'ben', d: [15, 21, 0, 0, 2, 0] });
+Motor.girdi('s', { tip: 'ben', d: [6.5, 17, 0, 0, 2, 0] });
 sonuc.push(`kafesten dışarı ışınlanamaz: ${M.govde[1].x},${M.govde[1].z}`);
 console.log(sonuc.join('\n'));

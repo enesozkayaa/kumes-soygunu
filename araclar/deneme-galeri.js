@@ -1,0 +1,12 @@
+// Eşya galerisi: planda duran her eşya türüne önünden bakar.  await galeri('ad', 0, 12)
+const GTUR = (() => { const L = new Map(); Dunya.ESYALAR.forEach(e => { const k = e.tip + (e.r !== undefined ? 'D' : '') + '|' + (e.kat ?? 0); const a = L.get(k) || []; a.push(e); L.set(k, a); }); return [...L.entries()].filter(([k]) => !k.endsWith('|2')).map(([k, a]) => [k, a[a.length - 1]]); })();
+function bakis(p, b, fov = 50, ek) { return { kare: 3, once() { const k = Sahne.camera; k.position.set(...p); k.fov = fov; k.updateProjectionMatrix(); k.lookAt(...b); k.updateMatrixWorld(); Sahne.goz = 1; Gorsel.odakla(null, 1, 0); for (const t of Object.values(Agac.takim)) t.L.forEach(q => q.l = -1); ek?.(); } }; }
+function esyaBak(e) {
+  const y = Dunya.KAT_Y[e.kat ?? 0], h = e.h, d = e.r !== undefined, cx = d ? e.x : (e.x1 + e.x2) / 2, cz = d ? e.z : (e.z1 + e.z2) / 2, w = d ? e.r * 2 : e.x2 - e.x1, dd = d ? e.r * 2 : e.z2 - e.z1;
+  const OD = [[-15, 0, -4, 20], [-4, 0, 4, 20], [4, 0, 15, 10], [4, 10, 15, 20], [-15, 0, -4, 20], [-4, 0, 4, 20], [4, 0, 15, 20]], o = OD.slice((e.kat ?? 0) ? 4 : 0, (e.kat ?? 0) ? 7 : 4).find(q => cx > q[0] && cx < q[2] && cz > q[1] && cz < q[3]) || OD[1];
+  let yx = 0, yz = 0; if (d) { yx = (o[0] + o[2]) / 2 - cx; yz = (o[1] + o[3]) / 2 - cz; const l = Math.hypot(yx, yz) || 1; yx /= l; yz /= l; } else { yx = e.yon === 'd' ? 1 : e.yon === 'b' ? -1 : 0; yz = e.yon === 'g' ? 1 : e.yon === 'k' ? -1 : 0; }
+  const en = Math.max(w, dd, h), u = en * 0.95 + 0.45, sx = -yz * 0.5, sz = yx * 0.5; let px = cx + (yx + sx) * u, pz = cz + (yz + sz) * u; px = Math.max(o[0] + 0.25, Math.min(o[2] - 0.25, px)); pz = Math.max(o[1] + 0.25, Math.min(o[3] - 0.25, pz)); return bakis([px, y + h * 0.62 + 0.62, pz], [cx, y + h * 0.48, cz], 54);
+}
+async function galeri(ad, a, n = 12, sut = 4) { const L = GTUR.slice(a, a + n); const f = await foto(ad, L.map(([, e]) => esyaBak(e)), sut, { W: 2400, H: Math.ceil(L.length / sut) * 460 }); return f.slice(0, 40) + ' ' + L.map(q => q[0]).join(' '); }
+// yalnız adı verilen türler:  await galeriSec('ad', ['cuvalD', 'bufe'], 3, u → uzaklık çarpanı)
+async function galeriSec(ad, T, sut = 4, o = {}) { const L = T.map(t => GTUR.find(([k]) => k === t || k.split('|')[0] === t)).filter(Boolean); const f = await foto(ad, L.map(([, e]) => esyaBak(e)), sut, { W: o.W || 2400, H: Math.ceil(L.length / sut) * (o.h || 620) }); return f.slice(0, 40) + ' ' + L.map(q => q[0]).join(' '); }
